@@ -21,8 +21,7 @@
 | **Chinmayee** | **Full-Stack Integrator:** Complete CRUD operations (Edit Listing Modal, Mark Sold/Available toggle), History Dashboard (`/history`), API service interceptors, client state management. | 15 Commits |
 | **Chethan** | **Catalog & Filtering Engineer:** Product listing schema, multi-criteria category/keyword search & sort controller, RVU pickup presets, device photo upload, responsive card grid. | 13 Commits |
 | **Bhavana** | **UI/UX & Auth Engineer:** User registration (`@rvu.edu.in` validation) and login interfaces with password visibility toggles, JWT auth token workflow, route guards (`ProtectedRoute.jsx`), responsive navbar. | 9 Commits |
-| **Chandan Mahadev** | **Documentation & Presentation Lead:** Comprehensive technical project report, architecture diagrams, and system documentation. | 2 Commits |
-| **chandu796** | **QA, Documentation & Release Lead:** README & API specification updates, integration verification, and live Vercel deployment validation. | 2 Commits |
+| **Chandan Mahadev (`chandu796`)** | **Documentation, QA & Presentation Lead:** Comprehensive technical project report, README & API specification, architecture diagrams, and Vercel release verification. | 5 Commits |
 
 ---
 
@@ -308,18 +307,17 @@ CampusCart is deployed using **Vercel CLI** as a unified monorepo:
 
 ## 9. Version Control & Git Commit Summary
 
-The project repository maintains **65 meaningful commits** across all 6 team contributors, pushed to `main` and `develop` on [GitHub](https://github.com/drp369-369/campuscart):
+The project repository maintains **66 meaningful commits** across all 5 team members, pushed to `main` and `develop` on [GitHub](https://github.com/drp369-369/campuscart):
 
 ```text
-Commit Distribution across Contributors:
+Commit Distribution across the 5-Member Team:
     24  Deep <pauldeep1212@gmail.com>
     15  Chinmayee <chinmayeebgbsc24@rvu.edu.in>
-    13  chethansbsc24-design (Chethan)
+    13  Chethan (chethansbsc24-design)
      9  Bhavana <bhavananbsc24@rvu.edu.in>
-     2  Chandan Mahadev <chandanmahadev@rvu.edu.in>
-     2  chandu796 <chanducm2006@gmail.com>
+     5  Chandan Mahadev (chandu796 <chanducm2006@gmail.com>)
 -----------------------------------------------------------------
-    65  Total Meaningful Commits
+    66  Total Meaningful Commits
 ```
 
 ### Recent Commit Log Excerpts:

@@ -213,8 +213,7 @@ npm run dev
 | **Bhavana** | Marketplace, Auth UX & Discovery | Marketplace UI, Hero section, Product cards, Category filter chips, Search bar UI, `@rvu.edu.in` validation & password toggles |
 | **Chethan** | Listings, Search & Product APIs | Listing Mongoose schema, Product REST API controllers & routes, Create Listing page, Product Details page, RVU presets & photo upload |
 | **Chinmayee** | UI Design, CRUD & History Dashboard | Reusable UI components, Edit Modal & Sold Out confirmation workflow, History Dashboard, Responsive layouts |
-| **Chandan Mahadev** | Documentation & Presentation Lead | CIE-3 Phase-2 comprehensive project report, slide deck generation, viva defense guide |
-| **chandu796** | QA, Documentation & Deployment Support | README & API documentation, integration test coverage, Vercel verification & release checks |
+| **Chandan Mahadev (`chandu796`)** | Documentation, QA & Presentation Lead | CIE-3 Phase-2 comprehensive project report, README & API documentation, integration verification & Vercel release checks |
 
 ---
 
