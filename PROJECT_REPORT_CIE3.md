@@ -17,11 +17,12 @@
 
 | Student Name | Primary Project Role & Contributions | Git Commits Contributed |
 | :--- | :--- | :--- |
-| **Deep** | **Team Lead & Backend Architect:** REST API design, Express routing, MongoDB integration, automated integration test suite (`test_flow.js`), Vercel serverless deployment setup. | 19 Commits |
-| **Chinmayee** | **Full-Stack Integrator:** Complete CRUD operations (Update Listing Modal, Mark Sold/Available toggle), API service interceptors, client state management, toast notifications. | 15 Commits |
-| **Chethan** | **Catalog & Filtering Engineer:** Product listing schema, multi-criteria category/keyword search controller, image asset pipeline, responsive card grid design. | 12 Commits |
-| **Bhavana** | **UI/UX & Auth Engineer:** User registration and login interfaces, JWT auth token workflow, route guards (`ProtectedRoute.jsx`), responsive navbar redesign & mobile menu drawer. | 8 Commits |
-| **Chandan Mahadev** | **Documentation & Presentation Lead:** CIE-3 Phase-2 comprehensive project report, slide deck generation, viva defense preparation, faculty verification compliance. | Project Report & PPT |
+| **Deep** | **Team Lead & Backend Architect:** REST API design, Express routing, MongoDB integration, automated integration test suite (`test_flow.js`), Vercel serverless deployment setup. | 24 Commits |
+| **Chinmayee** | **Full-Stack Integrator:** Complete CRUD operations (Edit Listing Modal, Mark Sold/Available toggle), History Dashboard (`/history`), API service interceptors, client state management. | 15 Commits |
+| **Chethan** | **Catalog & Filtering Engineer:** Product listing schema, multi-criteria category/keyword search & sort controller, RVU pickup presets, device photo upload, responsive card grid. | 13 Commits |
+| **Bhavana** | **UI/UX & Auth Engineer:** User registration (`@rvu.edu.in` validation) and login interfaces with password visibility toggles, JWT auth token workflow, route guards (`ProtectedRoute.jsx`), responsive navbar. | 9 Commits |
+| **Chandan Mahadev** | **Documentation & Presentation Lead:** Comprehensive technical project report, architecture diagrams, and system documentation. | 2 Commits |
+| **chandu796** | **QA, Documentation & Release Lead:** README & API specification updates, integration verification, and live Vercel deployment validation. | 2 Commits |
 
 ---
 
@@ -33,12 +34,12 @@ College campuses experience significant resource turnover every academic semeste
 Existing commercial platforms (Amazon, OLX, eBay) introduce steep transaction fees, untrusted anonymous parties, slow inter-city courier shipping, and high packaging overhead. Furthermore, campus-wide WhatsApp and Telegram groups suffer from spam, fragmented search, unindexed listing history, and zero buyer-seller verification.
 
 ### 1.2 The CampusCart Solution
-**CampusCart** is an open-source, campus-confined marketplace web platform engineered specifically for university student ecosystems. It facilitates peer-to-peer student commerce through:
+**CampusCart** is an open-source, campus-confined marketplace web platform engineered specifically for **RV University, Bengaluru**. It facilitates peer-to-peer student commerce through:
 1. **Zero-Commission Trading:** Free student-to-student transactions eliminating intermediary platform fees.
-2. **Instant On-Campus Exchanges:** In-person handoffs at campus landmarks (Quad, Student Union, Library steps, Tech Labs).
-3. **Structured Categorization & Instant Search:** Fast keyword queries combined with departmental category filters (Textbooks, Electronics, Lab Equipment, Stationery, Dorm Essentials).
-4. **Complete Product Lifecycle Management:** Transparent listing creation, real-time edit capabilities, dynamic "Available / Sold" status toggles, and safe listing deletion with strict cryptographic owner verification.
-5. **Secure Authentication:** JSON Web Token (JWT) stateless auth paired with salted Bcrypt password encryption.
+2. **Instant On-Campus Exchanges:** In-person handoffs at verified RV University landmarks (*RVU Grand Stairs*, *Library Front*, *Big Mingoes Canteen*, *University 3rd Gate*).
+3. **Structured Categorization, Availability Filtering & Sorting:** Fast keyword queries combined with category filters, an **All / Available Only** toggle to hide purchased items, and sorting (*Newest*, *Price: Low to High*, *Price: High to Low*, *Most Enquired*).
+4. **Enquiry Tracking & Seller-Confirmed Transactions:** Live enquiry counters per listing, purchase request workflow (`pending_confirmation`), and seller confirmation/decline controls leading to a verified **Sold Out** badge.
+5. **Secure Authentication:** Official `@rvu.edu.in` email validation on registration, JSON Web Token (JWT) stateless auth, and salted Bcrypt password encryption.
 
 ---
 
@@ -285,66 +286,69 @@ CampusCart includes an automated, zero-external-dependency test harness in `camp
 ### 7.2 Production Build Verification
 The Vite React client builds cleanly with zero errors or unresolved dependencies:
 * **Command:** `npm --prefix campuscart/client run build`
-* **Build Time:** 8.09 seconds
-* **Output Modules:** 1579 modules transformed cleanly
+* **Build Time:** 6.78 seconds
+* **Output Modules:** 1580 modules transformed cleanly
 * **Assets Generated:**
   - `dist/index.html` (1.24 kB)
-  - `dist/assets/index-CL8ZvoTN.css` (17.93 kB / gzip: 4.05 kB)
-  - `dist/assets/index-1YEm9E0Y.js` (267.52 kB / gzip: 84.95 kB)
+  - `dist/assets/index-DLxg6QjD.css` (20.36 kB / gzip: 4.54 kB)
+  - `dist/assets/index-CdlgtFrz.js` (289.89 kB / gzip: 89.59 kB)
 
 ---
 
-## 8. Deployment Architecture (Vercel Method 2)
+## 8. Deployment Architecture (Vercel Serverless)
 
-CampusCart is deployed using **Vercel CLI (Method 2)** as a unified monorepo:
+CampusCart is deployed using **Vercel CLI** as a unified monorepo:
 
 1. **Frontend Hosting:** Vercel Static Build pipeline compiles `campuscart/client` into `dist` and serves assets via global edge CDN with immutable asset hashing.
-2. **Single-Page Application (SPA) Fallback:** Configured in `vercel.json` via rewrite rule `/(.*) -> /index.html`, ensuring user refresh on routes like `/products/664...` or `/login` never triggers a 404 error.
-3. **Serverless REST API:** Backend requests to `/api/(.*)` rewrite to the root serverless handler `api/index.js`, executing the Express application on AWS Lambda / Vercel Edge compute.
+2. **Single-Page Application (SPA) Fallback:** Configured in `vercel.json` via rewrite rule `/(.*) -> /index.html`, ensuring page refreshes on routes like `/products/:id`, `/history`, or `/login` never trigger a 404 error.
+3. **Serverless REST API:** Backend requests to `/api/(.*)` rewrite to the root serverless handler `api/index.js`, executing the Express application on Vercel Serverless compute with automatic fallback when external MongoDB is not configured.
 4. **CORS & Origin Reflection:** The backend dynamically allows requests from Vercel edge deployment domains and local development environments without CORS blocking.
 
 ---
 
-## 9. Version Control & Git Commit Proof
+## 9. Version Control & Git Commit Summary
 
-To fulfill the evaluation requirement of **at least 15 meaningful Git commits** and demonstrate equitable team collaboration, the project features **54 total commits** across the team pushed to `main` and `develop` on [GitHub](https://github.com/drp369-369/campuscart):
+The project repository maintains **65 meaningful commits** across all 6 team contributors, pushed to `main` and `develop` on [GitHub](https://github.com/drp369-369/campuscart):
 
 ```text
 Commit Distribution across Contributors:
-    19  Deep (Lead Full-Stack / Backend Architecture)
-    15  Chinmayee (Full-Stack CRUD Integration / UI Updates)
-    12  chethansbsc24-design (Chethan - Catalog & Asset Pipeline)
-     8  Bhavana (Auth Workflows & Responsive Navigation)
+    24  Deep <pauldeep1212@gmail.com>
+    15  Chinmayee <chinmayeebgbsc24@rvu.edu.in>
+    13  chethansbsc24-design (Chethan)
+     9  Bhavana <bhavananbsc24@rvu.edu.in>
+     2  Chandan Mahadev <chandanmahadev@rvu.edu.in>
+     2  chandu796 <chanducm2006@gmail.com>
 -----------------------------------------------------------------
-    54  Total Meaningful Commits
+    65  Total Meaningful Commits
 ```
 
-### Key Commit Log Excerpts:
+### Recent Commit Log Excerpts:
+* `ad55fad`: `docs: add all 6 team members to README development team table`
+* `8a90ce2`: `docs: update README with RV University features, enquiry workflow, and live Vercel URL`
+* `916a61d`: `feat(listings): add seller decline-request flow, sort dropdown, RVU pickup presets, and photo upload`
+* `3182a10`: `feat(auth): add @rvu.edu.in domain validation and password visibility eye toggles`
+* `76eec06`: `feat(ui): add available-only filter toggle to hide purchased items and upgrade global animations`
+* `5f20d37`: `feat: standardize RV University, add 3 user history dashboard, enquiry tracking, and seller sold-out confirmation`
 * `1d9d19c`: `fix(deploy): configure root build script, api serverless function, and client routing for vercel`
-* `73d7b1f`: `chore(deploy): add vercel configuration and serverless compatibility adapters`
-* `550c6ea`: `feat(crud): complete edit listing modal and mark as sold status toggle`
-* `0eb2a26`: `fix(nav): resolve browse scroll jump and elevate mobile menu breakpoint`
-* `12e9124`: `feat(assets): integrate authentic local product photography for 12 campus essentials`
-* `ca46513`: `feat(auth): add JWT authentication middleware and user registration validation`
-* `f43b129`: `feat(api): implement product search and multi-category filtering controllers`
 
 ---
 
-## 10. Viva Defense & Code Inspection Guide
+## 10. System Module & Code Reference Guide
 
-During faculty evaluation, team members can refer to these specific files and line numbers to explain the architecture:
+Key modules and file locations across the codebase:
 
-| Concept / Feature | Code File Reference | Technical Explanation for Faculty |
+| Concept / Feature | Code File Reference | Technical Implementation Summary |
 | :--- | :--- | :--- |
 | **Password Hashing** | `campuscart/server/models/User.js` | Uses Mongoose `pre('save')` hook and `bcrypt.genSalt(10)` to compute an irreversible hash before saving to MongoDB. |
 | **JWT Verification** | `campuscart/server/middleware/authMiddleware.js` | Extracts token from HTTP `Authorization: Bearer <token>` header, decodes via `jwt.verify()`, and attaches user record to `req.user`. |
-| **Full CRUD Endpoints** | `campuscart/server/controllers/productController.js` | Implements `getProducts` (Read), `createProduct` (Create), `updateProduct` (Update with ownership check), and `deleteProduct` (Delete). |
+| **Full CRUD & Sale Flow** | `campuscart/server/controllers/productController.js` | Implements `getProducts`, `getUserHistory`, `createProduct`, `enquireProduct`, `purchaseProduct`, `confirmPurchase`, `declinePurchase`, `updateProduct`, and `deleteProduct`. |
 | **Protected Route Guard** | `campuscart/client/src/components/ProtectedRoute.jsx` | Inspects client auth state; if token is missing, intercepts rendering and redirects to `/login` via `<Navigate to="/login" replace />`. |
 | **API Interceptor** | `campuscart/client/src/services/api.js` | Axios request interceptor injects stored token into every outgoing request; response interceptor cleans credentials on 401. |
-| **Responsive Navbar** | `campuscart/client/src/components/Navbar.jsx` | Responsive navigation with backdrop dismissal, smooth scroll anchor links, and mobile slide drawer. |
+| **History Dashboard** | `campuscart/client/src/pages/HistoryDashboard.jsx` | Displays Selling History, Purchase History, and Enquired Items with seller confirm/decline controls. |
+| **Responsive Navbar** | `campuscart/client/src/components/Navbar.jsx` | Responsive navigation with backdrop dismissal, smooth scroll anchor links, **My History** link, and mobile slide drawer. |
 
 ---
 
 ### End of CIE-3 Phase-2 Project Report
-*Document generated for CIE-3 Full-Stack Web Development Course Evaluation.*
+*Prepared for Full-Stack Web Development (CIE-3 Phase-2) Submission.*
 
