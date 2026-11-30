@@ -1206,3 +1206,159 @@ img {
     gap: 0.4rem;
   }
 }
+
+/* ==========================================================================
+   Availability Filter Toggle & Enhanced Micro-Animations
+   ========================================================================== */
+
+.availability-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--bg-subtle, #F1F5F9);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  padding: 0.25rem;
+  gap: 0.25rem;
+}
+
+.availability-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.9rem;
+  border-radius: var(--radius-full);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.825rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.availability-pill:hover {
+  color: var(--text-primary);
+  background-color: rgba(255, 255, 255, 0.6);
+}
+
+.availability-pill.active {
+  background-color: var(--primary-500);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+}
+
+.availability-pill:active {
+  transform: scale(0.96);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes heroGlow {
+  0%, 100% {
+    transform: scale(1) translate(0, 0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.08) translate(-12px, 10px);
+    opacity: 1;
+  }
+}
+
+/* Smooth entrance animations */
+.hero-section {
+  animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-section::after {
+  animation: heroGlow 8s ease-in-out infinite;
+}
+
+.auth-card,
+.details-container,
+.empty-state {
+  animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.alert-box {
+  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.modal-content {
+  animation: modalPopIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Staggered card entrance & tactile hover */
+.product-card {
+  animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.22s ease;
+  will-change: transform;
+}
+
+.product-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 34px -10px rgba(15, 23, 42, 0.14);
+  border-color: var(--primary-300, #A5B4FC);
+}
+
+.product-card-img {
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.product-card:hover .product-card-img {
+  transform: scale(1.07);
+}
+
+/* Button & chip micro-interactions */
+.btn,
+.category-chip,
+.nav-link-btn {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.18s ease,
+              border-color 0.18s ease,
+              box-shadow 0.2s ease,
+              color 0.18s ease;
+}
+
+.btn:hover:not(:disabled),
+.category-chip:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled),
+.category-chip:active,
+.nav-link-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

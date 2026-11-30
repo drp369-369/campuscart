@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, User, ArrowRight, MessageSquare, Clock, CheckCircle2 } from 'lucide-react';
 
-const ProductCard = ({ product }) => {
+const ProductCard = ({ product, index = 0 }) => {
   const {
     _id,
     title,
@@ -33,7 +33,10 @@ const ProductCard = ({ product }) => {
     <div
       className="product-card"
       id={`product-card-${_id}`}
-      style={status === 'sold' ? { opacity: 0.88 } : undefined}
+      style={{
+        animationDelay: `${Math.min(index * 45, 450)}ms`,
+        ...(status === 'sold' ? { opacity: 0.88 } : {}),
+      }}
     >
       <div className="product-card-img-wrapper">
         <img

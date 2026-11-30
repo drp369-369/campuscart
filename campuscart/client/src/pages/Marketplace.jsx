@@ -5,7 +5,7 @@ import ProductCard from '../components/ProductCard';
 import CategoryFilter from '../components/CategoryFilter';
 import SearchBar from '../components/SearchBar';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { Sparkles, PlusCircle, AlertTriangle, PackageOpen, ArrowDown, ShieldCheck, Zap, CheckCircle2 } from 'lucide-react';
+import { Sparkles, PlusCircle, AlertTriangle, PackageOpen, ArrowDown, ShieldCheck, Zap, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 
 const Marketplace = () => {
   const [products, setProducts] = useState([]);
@@ -15,6 +15,25 @@ const Marketplace = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentCategory = searchParams.get('category') || 'All';
   const currentSearch = searchParams.get('search') || '';
+  const availabilityFilter = searchParams.get('availability') || 'all';
+
+  const handleAvailabilityChange = (mode) => {
+    const next = new URLSearchParams(searchParams);
+    if (mode === 'all') {
+      next.delete('availability');
+    } else {
+      next.set('availability', mode);
+    }
+    setSearchParams(next);
+  };
+
+  const displayedProducts =
+    availabilityFilter === 'available'
+      ? products.filter((p) => p.status === 'available')
+      : products;
+
+  const availableCount = products.filter((p) => p.status === 'available').length;
+  const purchasedCount = products.length - availableCount;
 
   const fetchProducts = async () => {
     try {
@@ -139,31 +158,62 @@ const Marketplace = () => {
 
       {/* Product Listings Section */}
       <section id="browse-section" style={{ scrollMarginTop: '80px' }}>
-        <div className="section-header">
+        <div className="section-header" style={{ flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <h2 className="section-title">
-              {currentSearch ? `Search results for "${currentSearch}"` : 'Available Listings'}
+              {currentSearch
+                ? `Search results for "${currentSearch}"`
+                : availabilityFilter === 'available'
+                ? 'Available Listings'
+                : 'All Campus Listings'}
             </h2>
             <p style={{ fontSize: '0.875rem', color: '#64748B', marginTop: '0.2rem' }}>
-              Showing {products.length} {products.length === 1 ? 'item' : 'items'} in your campus network
+              Showing {displayedProducts.length} {displayedProducts.length === 1 ? 'item' : 'items'}
+              {availabilityFilter === 'available' && purchasedCount > 0
+                ? ` (${purchasedCount} purchased/sold hidden)`
+                : ' in RV University network'}
             </p>
           </div>
 
-          {(currentSearch || currentCategory !== 'All') && (
-            <button
-              onClick={() => setSearchParams({})}
-              className="btn btn-secondary btn-sm"
-              id="reset-filters-btn"
-            >
-              Reset Filters
-            </button>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            {/* Availability Toggle: All Products vs Filter Out Purchased */}
+            <div className="availability-toggle-group" role="group" aria-label="Filter by availability">
+              <button
+                type="button"
+                onClick={() => handleAvailabilityChange('all')}
+                className={`availability-pill ${availabilityFilter === 'all' ? 'active' : ''}`}
+                id="filter-all-items-btn"
+              >
+                <Eye size={14} />
+                <span>All ({products.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleAvailabilityChange('available')}
+                className={`availability-pill ${availabilityFilter === 'available' ? 'active' : ''}`}
+                id="filter-available-only-btn"
+              >
+                <EyeOff size={14} />
+                <span>Available Only ({availableCount})</span>
+              </button>
+            </div>
+
+            {(currentSearch || currentCategory !== 'All' || availabilityFilter !== 'all') && (
+              <button
+                onClick={() => setSearchParams({})}
+                className="btn btn-secondary btn-sm"
+                id="reset-filters-btn"
+              >
+                Reset Filters
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Loading State */}
         {loading && (
           <div style={{ padding: '3rem 0' }}>
-            <LoadingSpinner message="Fetching college listings..." />
+            <LoadingSpinner message="Fetching RV University listings..." />
           </div>
         )}
 
@@ -181,22 +231,22 @@ const Marketplace = () => {
         )}
 
         {/* Empty State */}
-        {!loading && !error && products.length === 0 && (
+        {!loading && !error && displayedProducts.length === 0 && (
           <div className="empty-state">
             <PackageOpen size={48} className="empty-icon" />
             <h3 className="empty-title">No listings found</h3>
             <p className="empty-text">
-              {currentSearch || currentCategory !== 'All'
-                ? 'No items matched your current search and category criteria. Try adjusting your keywords or browse all categories.'
+              {currentSearch || currentCategory !== 'All' || availabilityFilter !== 'all'
+                ? 'No items matched your current search, category, or availability filter. Try showing all items or resetting filters.'
                 : 'There are no active listings on CampusCart yet. Be the first student to post an item!'}
             </p>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem' }}>
-              {(currentSearch || currentCategory !== 'All') && (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              {(currentSearch || currentCategory !== 'All' || availabilityFilter !== 'all') && (
                 <button
                   onClick={() => setSearchParams({})}
                   className="btn btn-secondary"
                 >
-                  Clear Filters
+                  Show All Items
                 </button>
               )}
               <Link to="/sell" className="btn btn-primary">
@@ -208,10 +258,10 @@ const Marketplace = () => {
         )}
 
         {/* Products Grid */}
-        {!loading && !error && products.length > 0 && (
+        {!loading && !error && displayedProducts.length > 0 && (
           <div className="product-grid" id="products-grid">
-            {products.map((product) => (
-              <ProductCard key={product._id} product={product} />
+            {displayedProducts.map((product, index) => (
+              <ProductCard key={product._id} product={product} index={index} />
             ))}
           </div>
         )}
