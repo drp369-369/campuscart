@@ -1,5 +1,7 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
+const { DEMO_USERS } = require('../config/demoStore');
 
 const protect = async (req, res, next) => {
   let token;
@@ -15,7 +17,16 @@ const protect = async (req, res, next) => {
         process.env.JWT_SECRET || 'campuscart_super_secret_jwt_key_2026_ci1'
       );
 
-      req.user = await User.findById(decoded.id).select('-password');
+      if (mongoose.connection.readyState === 1) {
+        req.user = await User.findById(decoded.id).select('-password');
+      } else {
+        const demo = DEMO_USERS.find((u) => u._id === decoded.id);
+        if (demo) {
+          const { password, ...safeUser } = demo;
+          req.user = safeUser;
+        }
+      }
+
       if (!req.user) {
         return res.status(401).json({
           success: false,

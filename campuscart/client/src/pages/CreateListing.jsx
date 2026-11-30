@@ -39,7 +39,7 @@ const CreateListing = () => {
     price: '',
     category: 'Books',
     condition: 'Good',
-    campus: currentUser?.campus || '',
+    campus: currentUser?.campus || 'RV University, Bengaluru',
     imageUrl: '',
   });
 

@@ -17,6 +17,10 @@ import {
   Edit3,
   CheckCircle,
   X,
+  MessageSquare,
+  ShoppingBag,
+  Clock,
+  Users,
 } from 'lucide-react';
 
 const CATEGORIES = [
@@ -120,6 +124,66 @@ const ProductDetails = () => {
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update listing status.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleEnquire = async () => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: { pathname: `/products/${id}` } } });
+      return;
+    }
+    try {
+      setUpdating(true);
+      setError('');
+      const res = await productService.enquireProduct(id);
+      if (res && res.data) {
+        setProduct(res.data);
+        setContactRevealed(true);
+        setSuccessMessage(res.message || 'Enquiry recorded! Seller can now see your interest.');
+        setTimeout(() => setSuccessMessage(''), 4000);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to send enquiry.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handlePurchase = async () => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: { pathname: `/products/${id}` } } });
+      return;
+    }
+    try {
+      setUpdating(true);
+      setError('');
+      const res = await productService.purchaseProduct(id);
+      if (res && res.data) {
+        setProduct(res.data);
+        setSuccessMessage(res.message || 'Purchase requested! Waiting for seller confirmation.');
+        setTimeout(() => setSuccessMessage(''), 5000);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to request purchase.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleConfirmSale = async () => {
+    try {
+      setUpdating(true);
+      setError('');
+      const res = await productService.confirmPurchase(id);
+      if (res && res.data) {
+        setProduct(res.data);
+        setSuccessMessage('Purchase confirmed! Product is now marked as SOLD OUT.');
+        setTimeout(() => setSuccessMessage(''), 5000);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to confirm purchase.');
     } finally {
       setUpdating(false);
     }
@@ -306,12 +370,51 @@ const ProductDetails = () => {
               style={{
                 padding: '0.35rem 0.85rem',
                 fontSize: '0.85rem',
-                background: product.status === 'available' ? '#ECFDF5' : '#FEE2E2',
-                color: product.status === 'available' ? '#047857' : '#B91C1C',
-                borderColor: product.status === 'available' ? '#A7F3D0' : '#FECACA',
+                background:
+                  product.status === 'available'
+                    ? '#ECFDF5'
+                    : product.status === 'pending_confirmation'
+                    ? '#FEF3C7'
+                    : '#FEE2E2',
+                color:
+                  product.status === 'available'
+                    ? '#047857'
+                    : product.status === 'pending_confirmation'
+                    ? '#B45309'
+                    : '#B91C1C',
+                borderColor:
+                  product.status === 'available'
+                    ? '#A7F3D0'
+                    : product.status === 'pending_confirmation'
+                    ? '#FCD34D'
+                    : '#FECACA',
+                fontWeight: 700,
               }}
             >
-              ● {product.status === 'available' ? 'Available' : 'Sold'}
+              ●{' '}
+              {product.status === 'available'
+                ? 'Available'
+                : product.status === 'pending_confirmation'
+                ? 'Purchased — Awaiting Seller Confirmation'
+                : 'SOLD OUT (Seller Confirmed)'}
+            </span>
+
+            <span
+              className="category-chip"
+              style={{
+                padding: '0.35rem 0.85rem',
+                fontSize: '0.85rem',
+                background: '#EEF2FF',
+                color: '#4338CA',
+                borderColor: '#C7D2FE',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+              }}
+            >
+              <Users size={14} />
+              <strong>{product.enquiries?.length || 0}</strong>{' '}
+              {(product.enquiries?.length || 0) === 1 ? 'Person Enquired' : 'People Enquired'}
             </span>
           </div>
 
@@ -323,6 +426,62 @@ const ProductDetails = () => {
             <p>{product.description}</p>
           </div>
 
+          {/* Seller Confirmation Alert Box for Owner */}
+          {isOwner && product.status === 'pending_confirmation' && (
+            <div
+              style={{
+                background: '#FFFBEB',
+                border: '1px solid #FCD34D',
+                borderRadius: '10px',
+                padding: '1rem',
+                marginBottom: '1.25rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#B45309', fontWeight: 700, marginBottom: '0.4rem' }}>
+                <Clock size={18} />
+                <span>Purchase Request Pending Your Confirmation</span>
+              </div>
+              <p style={{ fontSize: '0.9rem', color: '#78350F', marginBottom: '0.85rem' }}>
+                <strong>{product.buyer?.name || 'A student'}</strong> ({product.buyer?.email || 'RV University'}) has requested to purchase this item. Once handed over, confirm the sale to mark it as Sold Out.
+              </p>
+              <button
+                type="button"
+                onClick={handleConfirmSale}
+                disabled={updating}
+                className="btn btn-primary btn-sm"
+                id="confirm-sale-btn"
+              >
+                <CheckCircle2 size={16} />
+                {updating ? 'Confirming...' : 'Confirm Purchase & Mark Sold Out'}
+              </button>
+            </div>
+          )}
+
+          {/* Enquirers List for Seller */}
+          {isOwner && product.enquiries && product.enquiries.length > 0 && (
+            <div
+              style={{
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: '10px',
+                padding: '1rem',
+                marginBottom: '1.25rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#1E293B', fontWeight: 700, marginBottom: '0.5rem', fontSize: '0.95rem' }}>
+                <MessageSquare size={16} color="#4F46E5" />
+                <span>Students Who Enquired ({product.enquiries.length})</span>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.875rem', color: '#475569' }}>
+                {product.enquiries.map((enq, idx) => (
+                  <li key={idx} style={{ marginBottom: '0.25rem' }}>
+                    <strong>{enq.name || 'Student'}</strong> ({enq.email || 'RV University'})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Seller Information Card */}
           <div className="seller-card">
             <div className="seller-header-flex">
@@ -331,7 +490,7 @@ const ProductDetails = () => {
               </div>
               <div>
                 <h4 style={{ margin: 0, fontSize: '1.05rem', color: '#1E1B4B' }}>{sellerName}</h4>
-                <span style={{ fontSize: '0.85rem', color: '#6366F1', fontWeight: 600 }}>Verified Student Seller</span>
+                <span style={{ fontSize: '0.85rem', color: '#6366F1', fontWeight: 600 }}>Verified RV University Seller</span>
               </div>
             </div>
             <div className="seller-details">
@@ -345,49 +504,104 @@ const ProductDetails = () => {
               </div>
             </div>
 
-            {/* Contact Seller Action Box */}
-            <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #C7D2FE' }}>
-              {contactRevealed ? (
-                <div
-                  style={{
-                    background: '#FFFFFF',
-                    padding: '1rem',
-                    borderRadius: '8px',
-                    border: '1px solid #A5B4FC',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#047857', fontWeight: 600, marginBottom: '0.5rem' }}>
-                    <CheckCircle2 size={18} />
-                    <span>Seller Contact Details</span>
-                  </div>
-                  <p style={{ fontSize: '0.9rem', color: '#334155', marginBottom: '0.5rem' }}>
-                    Connect with {sellerName} directly to arrange item pickup and payment:
-                  </p>
-                  <a
-                    href={`mailto:${sellerEmail}?subject=Inquiry regarding ${product.title} on CampusCart`}
-                    className="btn btn-primary btn-sm"
+            {/* Buyer / Contact Actions */}
+            {!isOwner && (
+              <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid #C7D2FE' }}>
+                {product.status === 'sold' ? (
+                  <div
+                    style={{
+                      background: '#FEF2F2',
+                      border: '1px solid #FECACA',
+                      borderRadius: '8px',
+                      padding: '0.9rem 1rem',
+                      color: '#991B1B',
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                    }}
                   >
-                    <Mail size={16} />
-                    Email Seller: {sellerEmail}
-                  </a>
-                </div>
-              ) : (
-                <button
-                  onClick={() => {
-                    if (!isAuthenticated) {
-                      navigate('/login', { state: { from: { pathname: `/products/${id}` } } });
-                    } else {
-                      setContactRevealed(true);
-                    }
-                  }}
-                  className="btn btn-primary btn-block"
-                  id="contact-seller-btn"
-                >
-                  <Mail size={18} />
-                  Contact Seller
-                </button>
-              )}
-            </div>
+                    <CheckCircle2 size={18} color="#DC2626" />
+                    <span>
+                      SOLD OUT — Confirmed by seller {product.buyer?.name ? `(Purchased by ${product.buyer.name})` : ''}.
+                    </span>
+                  </div>
+                ) : product.status === 'pending_confirmation' ? (
+                  <div
+                    style={{
+                      background: '#FFFBEB',
+                      border: '1px solid #FDE68A',
+                      borderRadius: '8px',
+                      padding: '0.9rem 1rem',
+                      color: '#92400E',
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                    }}
+                  >
+                    <Clock size={18} color="#D97706" />
+                    <span>
+                      Purchase requested by {product.buyer?.name || 'a student'} — awaiting seller confirmation.
+                    </span>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={handleEnquire}
+                        disabled={updating}
+                        className="btn btn-secondary"
+                        style={{ flex: 1, minWidth: '150px' }}
+                        id="enquire-btn"
+                      >
+                        <MessageSquare size={17} />
+                        {updating ? 'Sending...' : 'Enquire Now'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handlePurchase}
+                        disabled={updating}
+                        className="btn btn-primary"
+                        style={{ flex: 1, minWidth: '170px' }}
+                        id="buy-now-btn"
+                      >
+                        <ShoppingBag size={17} />
+                        {updating ? 'Processing...' : 'Request Purchase'}
+                      </button>
+                    </div>
+
+                    {contactRevealed && (
+                      <div
+                        style={{
+                          background: '#FFFFFF',
+                          padding: '1rem',
+                          borderRadius: '8px',
+                          border: '1px solid #A5B4FC',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#047857', fontWeight: 600, marginBottom: '0.5rem' }}>
+                          <CheckCircle2 size={18} />
+                          <span>Seller Contact Details</span>
+                        </div>
+                        <p style={{ fontSize: '0.9rem', color: '#334155', marginBottom: '0.5rem' }}>
+                          Connect with {sellerName} directly to arrange item pickup at RV University:
+                        </p>
+                        <a
+                          href={`mailto:${sellerEmail}?subject=Inquiry regarding ${product.title} on CampusCart`}
+                          className="btn btn-primary btn-sm"
+                        >
+                          <Mail size={16} />
+                          Email Seller: {sellerEmail}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#64748B', fontSize: '0.85rem' }}>

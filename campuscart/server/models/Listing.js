@@ -58,9 +58,32 @@ const listingSchema = new mongoose.Schema(
       ref: 'User',
       required: [true, 'Seller reference is required'],
     },
+    buyer: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    sellerConfirmed: {
+      type: Boolean,
+      default: false,
+    },
+    enquiries: [
+      {
+        user: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+        },
+        name: String,
+        email: String,
+        createdAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
     status: {
       type: String,
-      enum: ['available', 'sold'],
+      enum: ['available', 'pending_confirmation', 'sold'],
       default: 'available',
     },
   },

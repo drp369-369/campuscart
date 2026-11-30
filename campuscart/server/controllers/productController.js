@@ -1,236 +1,17 @@
 const mongoose = require('mongoose');
 const Listing = require('../models/Listing');
+const { DEMO_LISTINGS } = require('../config/demoStore');
 
-const FALLBACK_LISTINGS = [
-  {
-    _id: '6af32ce8cb9c85e16aaf4ab1',
-    title: 'Casio FX-991EX ClassWiz Scientific Calculator',
-    description: 'Original Casio ClassWiz calculator in excellent working condition with protective slide-on cover. Perfect for engineering mathematics, physics, and university semester exams.',
-    price: 750,
-    category: 'Calculators',
-    condition: 'Like New',
-    imageUrl: '/items/casio-fx991ex.jpg',
-    campus: 'RV University, Bengaluru',
-    status: 'available',
-    seller: {
-      _id: '6af32ce8cb9c85e16aaf4abb',
-      name: 'Rahul Sharma',
-      email: 'rahul.sharma@rvu.edu.in',
-      campus: 'RV University, Bengaluru',
-    },
-    createdAt: new Date('2026-11-10T12:00:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4ab2',
-    title: 'Higher Engineering Mathematics by B.S. Grewal (44th Ed)',
-    description: 'Standard textbook for Semester 1 and 2 engineering calculus, matrices, and differential equations. No missing pages, minimal pencil markings inside.',
-    price: 450,
-    category: 'Books',
-    condition: 'Good',
-    imageUrl: '/items/engineering-mathematics.jpg',
-    campus: 'RV University, Bengaluru',
-    status: 'available',
-    seller: {
-      _id: '6af32ce8cb9c85e16aaf4abd',
-      name: 'Ananya Iyer',
-      email: 'ananya.iyer@rvu.edu.in',
-      campus: 'RV University, Bengaluru',
-    },
-    createdAt: new Date('2026-11-10T11:30:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4ab3',
-    title: 'Data Structures and Algorithms in C++ (Kanetkar)',
-    description: 'Comprehensive guide covering linked lists, trees, graphs, sorting, and dynamic programming with solved interview problems.',
-    price: 380,
-    category: 'Books',
-    condition: 'Like New',
-    imageUrl: '/items/dsa-cpp.jpg',
-    campus: 'PES University, Bengaluru',
-    status: 'available',
-    seller: {
-      _id: '6af32ce8cb9c85e16aaf4abf',
-      name: 'Vikram Mehta',
-      email: 'vikram.mehta@rvu.edu.in',
-      campus: 'PES University, Bengaluru',
-    },
-    createdAt: new Date('2026-11-10T11:00:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4ab4',
-    title: 'Arduino Uno R3 Ultimate Starter Kit with 30+ Sensors',
-    description: 'Complete IoT & electronics lab kit including Arduino Uno, ultrasonic sensor, LCD module, breadboard, jumper wires, servo motor, and resistor pack.',
-    price: 1200,
-    category: 'Electronics',
-    condition: 'New',
-    imageUrl: '/items/arduino-uno-r3.jpg',
-    campus: 'BMS College of Engineering',
-    status: 'available',
-    seller: {
-      _id: '6af32ce9cb9c85e16aaf4ac1',
-      name: 'Sneha Patel',
-      email: 'sneha.patel@rvu.edu.in',
-      campus: 'BMS College of Engineering',
-    },
-    createdAt: new Date('2026-11-10T10:30:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4ab5',
-    title: '100% Pure Cotton Lab Coat (White, Size L)',
-    description: 'Standard unisex white laboratory coat required for chemistry, biology, and materials science lab sessions. Clean and freshly washed.',
-    price: 280,
-    category: 'Lab Equipment',
-    condition: 'Good',
-    imageUrl: '/items/white-lab-coat.jpg',
-    campus: 'RV University, Bengaluru',
-    status: 'available',
-    seller: {
-      _id: '6af32ce8cb9c85e16aaf4abb',
-      name: 'Rahul Sharma',
-      email: 'rahul.sharma@rvu.edu.in',
-      campus: 'RV University, Bengaluru',
-    },
-    createdAt: new Date('2026-11-10T10:00:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4ab6',
-    title: 'Engineering Mini Drafter with Sheet Clips & Scale Set',
-    description: 'Omega mini drafter for engineering graphics with precision rotating arm, drafting sheet clips, set squares, and drawing tube canister.',
-    price: 650,
-    category: 'Lab Equipment',
-    condition: 'Good',
-    imageUrl: '/items/engineering-mini-drafter.jpg',
-    campus: 'RV University, Bengaluru',
-    status: 'available',
-    seller: {
-      _id: '6af32ce8cb9c85e16aaf4abd',
-      name: 'Ananya Iyer',
-      email: 'ananya.iyer@rvu.edu.in',
-      campus: 'RV University, Bengaluru',
-    },
-    createdAt: new Date('2026-11-10T09:30:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4ab7',
-    title: 'Ergonomic Mesh Study Chair with Armrests',
-    description: 'Comfortable breathable mesh chair with adjustable height and lumbar support. Ideal for hostel rooms and long coding study sessions.',
-    price: 1850,
-    category: 'Furniture',
-    condition: 'Good',
-    imageUrl: '/items/mesh-study-chair.jpg',
-    campus: 'PES University, Bengaluru',
-    status: 'available',
-    seller: {
-      _id: '6af32ce8cb9c85e16aaf4abf',
-      name: 'Vikram Mehta',
-      email: 'vikram.mehta@rvu.edu.in',
-      campus: 'PES University, Bengaluru',
-    },
-    createdAt: new Date('2026-11-10T09:00:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4ab8',
-    title: 'Mechanical Gaming & Typing Keyboard (Blue Switches)',
-    description: 'Compact 87-key tactile mechanical keyboard with customizable RGB backlighting and detachable braided USB-C cable.',
-    price: 1100,
-    category: 'Electronics',
-    condition: 'Like New',
-    imageUrl: '/items/mechanical-keyboard.jpg',
-    campus: 'BMS College of Engineering',
-    status: 'available',
-    seller: {
-      _id: '6af32ce9cb9c85e16aaf4ac1',
-      name: 'Sneha Patel',
-      email: 'sneha.patel@rvu.edu.in',
-      campus: 'BMS College of Engineering',
-    },
-    createdAt: new Date('2026-11-10T08:30:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4ab9',
-    title: 'Texas Instruments TI-84 Plus Graphing Calculator',
-    description: 'Pre-loaded with calculus, statistics, and matrix manipulation software. High-contrast screen with rechargeable battery pack.',
-    price: 3200,
-    category: 'Calculators',
-    condition: 'Good',
-    imageUrl: '/items/ti84-plus.jpg',
-    campus: 'RV University, Bengaluru',
-    status: 'available',
-    seller: {
-      _id: '6af32ce8cb9c85e16aaf4abb',
-      name: 'Rahul Sharma',
-      email: 'rahul.sharma@rvu.edu.in',
-      campus: 'RV University, Bengaluru',
-    },
-    createdAt: new Date('2026-11-10T08:00:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4aba',
-    title: 'Classmate Premium Spiral Notebooks (Pack of 4)',
-    description: 'Unused 300-page single ruled spiral notebooks with thick 70 GSM paper plus bonus highlighter pack.',
-    price: 190,
-    category: 'Stationery',
-    condition: 'New',
-    imageUrl: '/items/spiral-notebooks.jpg',
-    campus: 'RV University, Bengaluru',
-    status: 'available',
-    seller: {
-      _id: '6af32ce8cb9c85e16aaf4abd',
-      name: 'Ananya Iyer',
-      email: 'ananya.iyer@rvu.edu.in',
-      campus: 'RV University, Bengaluru',
-    },
-    createdAt: new Date('2026-11-10T07:30:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4abb_item',
-    title: 'Digital Multimeter with Test Probes & 9V Battery',
-    description: 'Compact digital multimeter for measuring AC/DC voltage, resistance, diode test, and continuity buzzer. Essential for hardware projects.',
-    price: 420,
-    category: 'Electronics',
-    condition: 'Like New',
-    imageUrl: '/items/digital-multimeter.jpg',
-    campus: 'PES University, Bengaluru',
-    status: 'available',
-    seller: {
-      _id: '6af32ce8cb9c85e16aaf4abf',
-      name: 'Vikram Mehta',
-      email: 'vikram.mehta@rvu.edu.in',
-      campus: 'PES University, Bengaluru',
-    },
-    createdAt: new Date('2026-11-10T07:00:00Z'),
-  },
-  {
-    _id: '6af32ce8cb9c85e16aaf4abc',
-    title: 'Operating System Concepts (10th Edition - Silberschatz)',
-    description: 'The definitive operating systems textbook covering processes, threads, CPU scheduling, synchronization, deadlocks, and virtual memory.',
-    price: 550,
-    category: 'Books',
-    condition: 'Good',
-    imageUrl: '/items/operating-system-concepts.png',
-    campus: 'RV University, Bengaluru',
-    status: 'available',
-    seller: {
-      _id: '6af32ce8cb9c85e16aaf4abb',
-      name: 'Rahul Sharma',
-      email: 'rahul.sharma@rvu.edu.in',
-      campus: 'RV University, Bengaluru',
-    },
-    createdAt: new Date('2026-11-10T06:30:00Z'),
-  },
-];
-
-// @desc    Get all available listings (supports search and category filter)
+// @desc    Get all listings (available, pending_confirmation, and sold; supports search & category)
 // @route   GET /api/products
 // @access  Public
 const getProducts = async (req, res, next) => {
   try {
     const { search, category } = req.query;
 
-    // 1. If MongoDB connection is active, query live database
     if (mongoose.connection.readyState === 1) {
       try {
-        let query = { status: 'available' };
+        let query = {};
 
         if (search && search.trim() !== '') {
           query.title = { $regex: search.trim(), $options: 'i' };
@@ -242,6 +23,7 @@ const getProducts = async (req, res, next) => {
 
         const products = await Listing.find(query)
           .populate('seller', 'name email campus')
+          .populate('buyer', 'name email campus')
           .sort({ createdAt: -1 });
 
         return res.status(200).json({
@@ -254,8 +36,7 @@ const getProducts = async (req, res, next) => {
       }
     }
 
-    // 2. Seamless serverless fallback if external database is offline/unreachable
-    let filtered = [...FALLBACK_LISTINGS];
+    let filtered = [...DEMO_LISTINGS];
     if (category && category.trim() !== '' && category.toLowerCase() !== 'all') {
       filtered = filtered.filter(
         (p) => p.category.toLowerCase() === category.trim().toLowerCase()
@@ -289,10 +70,9 @@ const getProductById = async (req, res, next) => {
 
     if (mongoose.connection.readyState === 1) {
       try {
-        const product = await Listing.findById(id).populate(
-          'seller',
-          'name email campus'
-        );
+        const product = await Listing.findById(id)
+          .populate('seller', 'name email campus')
+          .populate('buyer', 'name email campus');
 
         if (product) {
           return res.status(200).json({
@@ -301,11 +81,11 @@ const getProductById = async (req, res, next) => {
           });
         }
       } catch (dbErr) {
-        // Fall through to fallback list
+        // Fall through to demo list
       }
     }
 
-    const found = FALLBACK_LISTINGS.find((p) => p._id.toString() === id.toString());
+    const found = DEMO_LISTINGS.find((p) => p._id.toString() === id.toString());
     if (found) {
       return res.status(200).json({
         success: true,
@@ -316,6 +96,54 @@ const getProductById = async (req, res, next) => {
     return res.status(404).json({
       success: false,
       message: 'Product listing not found',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get logged-in user's selling, purchase, and enquiry history
+// @route   GET /api/products/my/history
+// @access  Private
+const getUserHistory = async (req, res, next) => {
+  try {
+    const userId = req.user._id.toString();
+
+    if (mongoose.connection.readyState === 1) {
+      const [selling, purchased, enquired] = await Promise.all([
+        Listing.find({ seller: req.user._id })
+          .populate('seller', 'name email campus')
+          .populate('buyer', 'name email campus')
+          .sort({ createdAt: -1 }),
+        Listing.find({ buyer: req.user._id })
+          .populate('seller', 'name email campus')
+          .populate('buyer', 'name email campus')
+          .sort({ updatedAt: -1 }),
+        Listing.find({ 'enquiries.user': req.user._id })
+          .populate('seller', 'name email campus')
+          .populate('buyer', 'name email campus')
+          .sort({ createdAt: -1 }),
+      ]);
+
+      return res.status(200).json({
+        success: true,
+        data: { selling, purchased, enquired },
+      });
+    }
+
+    const selling = DEMO_LISTINGS.filter(
+      (p) => (p.seller?._id || p.seller)?.toString() === userId
+    );
+    const purchased = DEMO_LISTINGS.filter(
+      (p) => (p.buyer?._id || p.buyer)?.toString() === userId
+    );
+    const enquired = DEMO_LISTINGS.filter(
+      (p) => Array.isArray(p.enquiries) && p.enquiries.some((e) => e.user?.toString() === userId)
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: { selling, purchased, enquired },
     });
   } catch (error) {
     next(error);
@@ -371,12 +199,13 @@ const createProduct = async (req, res, next) => {
         campus: campus.trim(),
         seller: req.user._id,
         status: 'available',
+        sellerConfirmed: false,
+        enquiries: [],
       });
 
-      const populatedListing = await Listing.findById(listing._id).populate(
-        'seller',
-        'name email campus'
-      );
+      const populatedListing = await Listing.findById(listing._id)
+        .populate('seller', 'name email campus')
+        .populate('buyer', 'name email campus');
 
       return res.status(201).json({
         success: true,
@@ -385,7 +214,6 @@ const createProduct = async (req, res, next) => {
       });
     }
 
-    // In-memory response if offline
     const newListing = {
       _id: new mongoose.Types.ObjectId().toString(),
       title: title.trim(),
@@ -395,11 +223,19 @@ const createProduct = async (req, res, next) => {
       condition,
       imageUrl: imageUrl.trim(),
       campus: campus.trim(),
-      seller: req.user || { name: 'Campus Student', email: 'student@rvu.edu.in' },
+      seller: {
+        _id: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        campus: req.user.campus,
+      },
+      buyer: null,
+      sellerConfirmed: false,
+      enquiries: [],
       status: 'available',
       createdAt: new Date(),
     };
-    FALLBACK_LISTINGS.unshift(newListing);
+    DEMO_LISTINGS.unshift(newListing);
 
     return res.status(201).json({
       success: true,
@@ -411,11 +247,230 @@ const createProduct = async (req, res, next) => {
   }
 };
 
+// @desc    Record a student enquiry for a product
+// @route   POST /api/products/:id/enquire
+// @access  Private
+const enquireProduct = async (req, res, next) => {
+  try {
+    const userId = req.user._id.toString();
+
+    if (mongoose.connection.readyState === 1) {
+      const listing = await Listing.findById(req.params.id);
+      if (!listing) {
+        return res.status(404).json({ success: false, message: 'Listing not found' });
+      }
+      if (listing.seller.toString() === userId) {
+        return res.status(400).json({ success: false, message: 'You cannot enquire on your own listing.' });
+      }
+      if (listing.status === 'sold') {
+        return res.status(400).json({ success: false, message: 'This item is already sold out.' });
+      }
+
+      const alreadyEnquired = listing.enquiries.some((e) => e.user?.toString() === userId);
+      if (!alreadyEnquired) {
+        listing.enquiries.push({
+          user: req.user._id,
+          name: req.user.name,
+          email: req.user.email,
+        });
+        await listing.save();
+      }
+
+      const populated = await Listing.findById(listing._id)
+        .populate('seller', 'name email campus')
+        .populate('buyer', 'name email campus');
+
+      return res.status(200).json({
+        success: true,
+        message: alreadyEnquired ? 'Enquiry already recorded' : 'Enquiry sent! Seller can see your interest.',
+        data: populated,
+      });
+    }
+
+    const demoItem = DEMO_LISTINGS.find((p) => p._id.toString() === req.params.id.toString());
+    if (!demoItem) {
+      return res.status(404).json({ success: false, message: 'Listing not found' });
+    }
+    if ((demoItem.seller?._id || demoItem.seller)?.toString() === userId) {
+      return res.status(400).json({ success: false, message: 'You cannot enquire on your own listing.' });
+    }
+    if (demoItem.status === 'sold') {
+      return res.status(400).json({ success: false, message: 'This item is already sold out.' });
+    }
+
+    const alreadyEnquired = demoItem.enquiries.some((e) => e.user?.toString() === userId);
+    if (!alreadyEnquired) {
+      demoItem.enquiries.push({
+        user: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        createdAt: new Date(),
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: alreadyEnquired ? 'Enquiry already recorded' : 'Enquiry sent! Seller can see your interest.',
+      data: demoItem,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Request to purchase an available product (awaits seller confirmation)
+// @route   POST /api/products/:id/purchase
+// @access  Private
+const purchaseProduct = async (req, res, next) => {
+  try {
+    const userId = req.user._id.toString();
+
+    if (mongoose.connection.readyState === 1) {
+      const listing = await Listing.findById(req.params.id);
+      if (!listing) {
+        return res.status(404).json({ success: false, message: 'Listing not found' });
+      }
+      if (listing.seller.toString() === userId) {
+        return res.status(400).json({ success: false, message: 'You cannot purchase your own listing.' });
+      }
+      if (listing.status !== 'available') {
+        return res.status(400).json({
+          success: false,
+          message: listing.status === 'sold' ? 'This item is already sold out.' : 'Purchase already requested by a student.',
+        });
+      }
+
+      listing.status = 'pending_confirmation';
+      listing.buyer = req.user._id;
+      listing.sellerConfirmed = false;
+
+      if (!listing.enquiries.some((e) => e.user?.toString() === userId)) {
+        listing.enquiries.push({
+          user: req.user._id,
+          name: req.user.name,
+          email: req.user.email,
+        });
+      }
+
+      await listing.save();
+
+      const populated = await Listing.findById(listing._id)
+        .populate('seller', 'name email campus')
+        .populate('buyer', 'name email campus');
+
+      return res.status(200).json({
+        success: true,
+        message: 'Purchase request sent! Waiting for seller confirmation.',
+        data: populated,
+      });
+    }
+
+    const demoItem = DEMO_LISTINGS.find((p) => p._id.toString() === req.params.id.toString());
+    if (!demoItem) {
+      return res.status(404).json({ success: false, message: 'Listing not found' });
+    }
+    if ((demoItem.seller?._id || demoItem.seller)?.toString() === userId) {
+      return res.status(400).json({ success: false, message: 'You cannot purchase your own listing.' });
+    }
+    if (demoItem.status !== 'available') {
+      return res.status(400).json({
+        success: false,
+        message: demoItem.status === 'sold' ? 'This item is already sold out.' : 'Purchase already requested by a student.',
+      });
+    }
+
+    demoItem.status = 'pending_confirmation';
+    demoItem.buyer = {
+      _id: req.user._id,
+      name: req.user.name,
+      email: req.user.email,
+      campus: req.user.campus,
+    };
+    demoItem.sellerConfirmed = false;
+    if (!demoItem.enquiries.some((e) => e.user?.toString() === userId)) {
+      demoItem.enquiries.push({
+        user: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        createdAt: new Date(),
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Purchase request sent! Waiting for seller confirmation.',
+      data: demoItem,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Seller confirms purchase and marks product as Sold Out
+// @route   POST /api/products/:id/confirm
+// @access  Private (Seller only)
+const confirmPurchase = async (req, res, next) => {
+  try {
+    const userId = req.user._id.toString();
+
+    if (mongoose.connection.readyState === 1) {
+      const listing = await Listing.findById(req.params.id);
+      if (!listing) {
+        return res.status(404).json({ success: false, message: 'Listing not found' });
+      }
+      if (listing.seller.toString() !== userId && req.user.role !== 'admin') {
+        return res.status(403).json({ success: false, message: 'Only the seller can confirm this sale.' });
+      }
+
+      listing.status = 'sold';
+      listing.sellerConfirmed = true;
+      await listing.save();
+
+      const populated = await Listing.findById(listing._id)
+        .populate('seller', 'name email campus')
+        .populate('buyer', 'name email campus');
+
+      return res.status(200).json({
+        success: true,
+        message: 'Sale confirmed! Product is now marked as Sold Out.',
+        data: populated,
+      });
+    }
+
+    const demoItem = DEMO_LISTINGS.find((p) => p._id.toString() === req.params.id.toString());
+    if (!demoItem) {
+      return res.status(404).json({ success: false, message: 'Listing not found' });
+    }
+    if ((demoItem.seller?._id || demoItem.seller)?.toString() !== userId) {
+      return res.status(403).json({ success: false, message: 'Only the seller can confirm this sale.' });
+    }
+
+    demoItem.status = 'sold';
+    demoItem.sellerConfirmed = true;
+
+    return res.status(200).json({
+      success: true,
+      message: 'Sale confirmed! Product is now marked as Sold Out.',
+      data: demoItem,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Update a product listing
 // @route   PUT /api/products/:id
 // @access  Private (Owner only)
 const updateProduct = async (req, res, next) => {
   try {
+    const updateData = { ...req.body };
+    if (updateData.status === 'sold') {
+      updateData.sellerConfirmed = true;
+    } else if (updateData.status === 'available') {
+      updateData.sellerConfirmed = false;
+      updateData.buyer = null;
+    }
+
     if (mongoose.connection.readyState === 1) {
       const listing = await Listing.findById(req.params.id);
 
@@ -435,9 +490,11 @@ const updateProduct = async (req, res, next) => {
 
       const updatedListing = await Listing.findByIdAndUpdate(
         req.params.id,
-        { $set: req.body },
+        { $set: updateData },
         { new: true, runValidators: true }
-      ).populate('seller', 'name email campus');
+      )
+        .populate('seller', 'name email campus')
+        .populate('buyer', 'name email campus');
 
       return res.status(200).json({
         success: true,
@@ -446,13 +503,19 @@ const updateProduct = async (req, res, next) => {
       });
     }
 
-    const index = FALLBACK_LISTINGS.findIndex((p) => p._id.toString() === req.params.id.toString());
+    const index = DEMO_LISTINGS.findIndex((p) => p._id.toString() === req.params.id.toString());
     if (index !== -1) {
-      FALLBACK_LISTINGS[index] = { ...FALLBACK_LISTINGS[index], ...req.body };
+      if ((DEMO_LISTINGS[index].seller?._id || DEMO_LISTINGS[index].seller)?.toString() !== req.user._id.toString()) {
+        return res.status(403).json({
+          success: false,
+          message: 'Unauthorized. You can only modify your own listings.',
+        });
+      }
+      DEMO_LISTINGS[index] = { ...DEMO_LISTINGS[index], ...updateData };
       return res.status(200).json({
         success: true,
         message: 'Listing updated successfully',
-        data: FALLBACK_LISTINGS[index],
+        data: DEMO_LISTINGS[index],
       });
     }
 
@@ -495,9 +558,15 @@ const deleteProduct = async (req, res, next) => {
       });
     }
 
-    const index = FALLBACK_LISTINGS.findIndex((p) => p._id.toString() === req.params.id.toString());
+    const index = DEMO_LISTINGS.findIndex((p) => p._id.toString() === req.params.id.toString());
     if (index !== -1) {
-      FALLBACK_LISTINGS.splice(index, 1);
+      if ((DEMO_LISTINGS[index].seller?._id || DEMO_LISTINGS[index].seller)?.toString() !== req.user._id.toString()) {
+        return res.status(403).json({
+          success: false,
+          message: 'Unauthorized. You can only delete your own listings.',
+        });
+      }
+      DEMO_LISTINGS.splice(index, 1);
       return res.status(200).json({
         success: true,
         message: 'Listing deleted successfully',
@@ -516,7 +585,11 @@ const deleteProduct = async (req, res, next) => {
 module.exports = {
   getProducts,
   getProductById,
+  getUserHistory,
   createProduct,
+  enquireProduct,
+  purchaseProduct,
+  confirmPurchase,
   updateProduct,
   deleteProduct,
 };

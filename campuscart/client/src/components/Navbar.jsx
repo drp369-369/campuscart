@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ShoppingBag, PlusCircle, LogOut, LogIn, UserPlus, User, Menu, X, Compass, Home } from 'lucide-react';
+import { ShoppingBag, PlusCircle, LogOut, LogIn, UserPlus, User, Menu, X, Compass, Home, History } from 'lucide-react';
 
 const Navbar = () => {
   const { currentUser, isAuthenticated, logout } = useAuth();
@@ -102,10 +102,19 @@ const Navbar = () => {
 
           {isAuthenticated ? (
             <div className="nav-user-group">
-              <div className="nav-user-badge">
+              <Link
+                to="/history"
+                className={`nav-link-btn ${location.pathname === '/history' ? 'active' : ''}`}
+                onClick={closeMenu}
+                id="nav-history-link"
+              >
+                <History size={16} />
+                <span>My History</span>
+              </Link>
+              <Link to="/history" className="nav-user-badge" onClick={closeMenu} title="View Purchase & Selling History">
                 <User size={15} />
                 <span>{currentUser?.name?.split(' ')[0] || 'Student'}</span>
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={handleLogout}

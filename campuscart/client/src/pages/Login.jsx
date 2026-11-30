@@ -56,8 +56,55 @@ const Login = () => {
           </div>
           <h1 className="auth-title">Welcome Back</h1>
           <p className="auth-subtitle">
-            Log in to continue buying and selling on CampusCart.
+            Log in with your RV University student account.
           </p>
+        </div>
+
+        {/* 3 RV University Demo Accounts Quick-Fill */}
+        <div
+          style={{
+            background: '#F8FAFC',
+            border: '1px solid #E2E8F0',
+            borderRadius: '10px',
+            padding: '0.85rem 1rem',
+            marginBottom: '1.25rem',
+            fontSize: '0.82rem',
+          }}
+        >
+          <div style={{ fontWeight: 700, color: '#1E293B', marginBottom: '0.5rem' }}>
+            RV University Student Accounts (Password: <code>password123</code>)
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            {[
+              { name: 'Rahul Sharma', email: 'rahul.sharma@rvu.edu.in' },
+              { name: 'Ananya Iyer', email: 'ananya.iyer@rvu.edu.in' },
+              { name: 'Vikram Mehta', email: 'vikram.mehta@rvu.edu.in' },
+            ].map((acc) => (
+              <button
+                key={acc.email}
+                type="button"
+                onClick={() => {
+                  setFormData({ email: acc.email, password: 'password123' });
+                  if (error) setError('');
+                }}
+                style={{
+                  textAlign: 'left',
+                  padding: '0.4rem 0.65rem',
+                  borderRadius: '6px',
+                  border: '1px solid #CBD5E1',
+                  background: formData.email === acc.email ? '#EEF2FF' : '#FFFFFF',
+                  color: '#334155',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <span><strong>{acc.name}</strong> ({acc.email})</span>
+                <span style={{ color: '#4F46E5', fontWeight: 600 }}>Use</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {error && (

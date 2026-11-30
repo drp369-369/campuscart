@@ -21,8 +21,28 @@ export const getProductById = async (id) => {
   return response.data;
 };
 
+export const getUserHistory = async () => {
+  const response = await api.get('/products/my/history');
+  return response.data;
+};
+
 export const createProduct = async (productData) => {
   const response = await api.post('/products', productData);
+  return response.data;
+};
+
+export const enquireProduct = async (id) => {
+  const response = await api.post(`/products/${id}/enquire`);
+  return response.data;
+};
+
+export const purchaseProduct = async (id) => {
+  const response = await api.post(`/products/${id}/purchase`);
+  return response.data;
+};
+
+export const confirmPurchase = async (id) => {
+  const response = await api.post(`/products/${id}/confirm`);
   return response.data;
 };
 

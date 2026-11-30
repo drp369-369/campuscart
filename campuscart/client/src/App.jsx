@@ -9,6 +9,7 @@ import Register from './pages/Register';
 import Marketplace from './pages/Marketplace';
 import ProductDetails from './pages/ProductDetails';
 import CreateListing from './pages/CreateListing';
+import HistoryDashboard from './pages/HistoryDashboard';
 
 function App() {
   return (
@@ -27,6 +28,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <CreateListing />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/history"
+                element={
+                  <ProtectedRoute>
+                    <HistoryDashboard />
                   </ProtectedRoute>
                 }
               />

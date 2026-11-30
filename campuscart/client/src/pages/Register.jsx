@@ -9,7 +9,7 @@ const Register = () => {
     email: '',
     password: '',
     confirmPassword: '',
-    campus: '',
+    campus: 'RV University, Bengaluru',
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);

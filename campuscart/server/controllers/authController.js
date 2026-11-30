@@ -1,5 +1,7 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
+const { DEMO_USERS } = require('../config/demoStore');
 
 // Helper to generate JWT Token
 const generateToken = (id) => {
@@ -39,37 +41,73 @@ const registerUser = async (req, res, next) => {
       });
     }
 
-    // Check if user already exists
-    const userExists = await User.findOne({ email: email.toLowerCase().trim() });
-    if (userExists) {
+    const normalizedEmail = email.toLowerCase().trim();
+
+    if (mongoose.connection.readyState === 1) {
+      const userExists = await User.findOne({ email: normalizedEmail });
+      if (userExists) {
+        return res.status(400).json({
+          success: false,
+          message: 'A user account with this email address already exists',
+        });
+      }
+
+      const user = await User.create({
+        name: name.trim(),
+        email: normalizedEmail,
+        password,
+        campus: campus.trim(),
+        role: 'student',
+      });
+
+      const token = generateToken(user._id);
+
+      return res.status(201).json({
+        success: true,
+        message: 'Account registered successfully',
+        data: {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          campus: user.campus,
+          role: user.role,
+          createdAt: user.createdAt,
+          token,
+        },
+      });
+    }
+
+    // Fallback for serverless demo mode without external DB
+    const demoExists = DEMO_USERS.find((u) => u.email === normalizedEmail);
+    if (demoExists) {
       return res.status(400).json({
         success: false,
         message: 'A user account with this email address already exists',
       });
     }
 
-    // Create user
-    const user = await User.create({
+    const newDemoUser = {
+      _id: new mongoose.Types.ObjectId().toString(),
       name: name.trim(),
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
       password,
       campus: campus.trim(),
       role: 'student',
-    });
-
-    const token = generateToken(user._id);
+      createdAt: new Date(),
+    };
+    DEMO_USERS.push(newDemoUser);
 
     return res.status(201).json({
       success: true,
       message: 'Account registered successfully',
       data: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        campus: user.campus,
-        role: user.role,
-        createdAt: user.createdAt,
-        token,
+        _id: newDemoUser._id,
+        name: newDemoUser.name,
+        email: newDemoUser.email,
+        campus: newDemoUser.campus,
+        role: newDemoUser.role,
+        createdAt: newDemoUser.createdAt,
+        token: generateToken(newDemoUser._id),
       },
     });
   } catch (error) {
@@ -92,38 +130,70 @@ const loginUser = async (req, res, next) => {
       });
     }
 
-    // Find user by email
-    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+password');
+    const normalizedEmail = email.toLowerCase().trim();
 
-    if (!user) {
+    if (mongoose.connection.readyState === 1) {
+      const user = await User.findOne({ email: normalizedEmail }).select('+password');
+
+      if (!user) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid credentials. User not found.',
+        });
+      }
+
+      const isMatch = await user.comparePassword(password);
+      if (!isMatch) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid credentials. Please verify your password.',
+        });
+      }
+
+      const token = generateToken(user._id);
+
+      return res.status(200).json({
+        success: true,
+        message: 'Login successful',
+        data: {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          campus: user.campus,
+          role: user.role,
+          createdAt: user.createdAt,
+          token,
+        },
+      });
+    }
+
+    // Fallback for serverless demo mode without external DB
+    const demoUser = DEMO_USERS.find((u) => u.email === normalizedEmail);
+    if (!demoUser) {
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials. User not found.',
       });
     }
 
-    // Check password match
-    const isMatch = await user.comparePassword(password);
-    if (!isMatch) {
+    if (demoUser.password !== password) {
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials. Please verify your password.',
       });
     }
 
-    const token = generateToken(user._id);
-
     return res.status(200).json({
       success: true,
       message: 'Login successful',
       data: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        campus: user.campus,
-        role: user.role,
-        createdAt: user.createdAt,
-        token,
+        _id: demoUser._id,
+        name: demoUser.name,
+        email: demoUser.email,
+        campus: demoUser.campus,
+        role: demoUser.role,
+        createdAt: demoUser.createdAt,
+        token: generateToken(demoUser._id),
       },
     });
   } catch (error) {
@@ -136,8 +206,30 @@ const loginUser = async (req, res, next) => {
 // @access  Private (Requires JWT)
 const getMe = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user._id);
-    if (!user) {
+    if (mongoose.connection.readyState === 1) {
+      const user = await User.findById(req.user._id);
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: 'User profile not found',
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          campus: user.campus,
+          role: user.role,
+          createdAt: user.createdAt,
+        },
+      });
+    }
+
+    const demoUser = DEMO_USERS.find((u) => u._id === req.user._id);
+    if (!demoUser) {
       return res.status(404).json({
         success: false,
         message: 'User profile not found',
@@ -147,12 +239,12 @@ const getMe = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       data: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        campus: user.campus,
-        role: user.role,
-        createdAt: user.createdAt,
+        _id: demoUser._id,
+        name: demoUser.name,
+        email: demoUser.email,
+        campus: demoUser.campus,
+        role: demoUser.role,
+        createdAt: demoUser.createdAt,
       },
     });
   } catch (error) {
