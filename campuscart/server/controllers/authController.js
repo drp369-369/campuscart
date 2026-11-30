@@ -43,6 +43,13 @@ const registerUser = async (req, res, next) => {
 
     const normalizedEmail = email.toLowerCase().trim();
 
+    if (!normalizedEmail.endsWith('@rvu.edu.in')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Only official RV University emails (@rvu.edu.in) are allowed to register.',
+      });
+    }
+
     if (mongoose.connection.readyState === 1) {
       const userExists = await User.findOne({ email: normalizedEmail });
       if (userExists) {
@@ -131,6 +138,13 @@ const loginUser = async (req, res, next) => {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
+
+    if (!normalizedEmail.endsWith('@rvu.edu.in')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Only official RV University emails (@rvu.edu.in) are allowed to register.',
+      });
+    }
 
     if (mongoose.connection.readyState === 1) {
       const user = await User.findOne({ email: normalizedEmail }).select('+password');
