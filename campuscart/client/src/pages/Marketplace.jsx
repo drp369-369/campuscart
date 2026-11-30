@@ -16,6 +16,7 @@ const Marketplace = () => {
   const currentCategory = searchParams.get('category') || 'All';
   const currentSearch = searchParams.get('search') || '';
   const availabilityFilter = searchParams.get('availability') || 'all';
+  const sortOrder = searchParams.get('sort') || 'newest';
 
   const handleAvailabilityChange = (mode) => {
     const next = new URLSearchParams(searchParams);
@@ -27,10 +28,28 @@ const Marketplace = () => {
     setSearchParams(next);
   };
 
-  const displayedProducts =
+  const handleSortChange = (e) => {
+    const val = e.target.value;
+    const next = new URLSearchParams(searchParams);
+    if (val === 'newest') {
+      next.delete('sort');
+    } else {
+      next.set('sort', val);
+    }
+    setSearchParams(next);
+  };
+
+  const filteredProducts =
     availabilityFilter === 'available'
       ? products.filter((p) => p.status === 'available')
-      : products;
+      : [...products];
+
+  const displayedProducts = [...filteredProducts].sort((a, b) => {
+    if (sortOrder === 'price-asc') return (a.price || 0) - (b.price || 0);
+    if (sortOrder === 'price-desc') return (b.price || 0) - (a.price || 0);
+    if (sortOrder === 'enquiries') return (b.enquiries?.length || 0) - (a.enquiries?.length || 0);
+    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+  });
 
   const availableCount = products.filter((p) => p.status === 'available').length;
   const purchasedCount = products.length - availableCount;
@@ -198,7 +217,29 @@ const Marketplace = () => {
               </button>
             </div>
 
-            {(currentSearch || currentCategory !== 'All' || availabilityFilter !== 'all') && (
+            {/* Sort Dropdown */}
+            <select
+              value={sortOrder}
+              onChange={handleSortChange}
+              aria-label="Sort listings"
+              id="sort-listings-select"
+              className="form-input"
+              style={{
+                width: 'auto',
+                padding: '0.45rem 0.85rem',
+                fontSize: '0.825rem',
+                fontWeight: 600,
+                borderRadius: '999px',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="enquiries">Most Enquired</option>
+            </select>
+
+            {(currentSearch || currentCategory !== 'All' || availabilityFilter !== 'all' || sortOrder !== 'newest') && (
               <button
                 onClick={() => setSearchParams({})}
                 className="btn btn-secondary btn-sm"
@@ -241,7 +282,29 @@ const Marketplace = () => {
                 : 'There are no active listings on CampusCart yet. Be the first student to post an item!'}
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              {(currentSearch || currentCategory !== 'All' || availabilityFilter !== 'all') && (
+              {/* Sort Dropdown */}
+            <select
+              value={sortOrder}
+              onChange={handleSortChange}
+              aria-label="Sort listings"
+              id="sort-listings-select"
+              className="form-input"
+              style={{
+                width: 'auto',
+                padding: '0.45rem 0.85rem',
+                fontSize: '0.825rem',
+                fontWeight: 600,
+                borderRadius: '999px',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="enquiries">Most Enquired</option>
+            </select>
+
+            {(currentSearch || currentCategory !== 'All' || availabilityFilter !== 'all' || sortOrder !== 'newest') && (
                 <button
                   onClick={() => setSearchParams({})}
                   className="btn btn-secondary"

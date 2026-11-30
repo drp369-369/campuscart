@@ -189,6 +189,23 @@ const ProductDetails = () => {
     }
   };
 
+  const handleDeclineSale = async () => {
+    try {
+      setUpdating(true);
+      setError('');
+      const res = await productService.declinePurchase(id);
+      if (res && res.data) {
+        setProduct(res.data);
+        setSuccessMessage('Purchase request declined. Listing is available again.');
+        setTimeout(() => setSuccessMessage(''), 5000);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to decline purchase request.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
   const handleEditChange = (e) => {
     setEditFormData({
       ...editFormData,
@@ -444,16 +461,28 @@ const ProductDetails = () => {
               <p style={{ fontSize: '0.9rem', color: '#78350F', marginBottom: '0.85rem' }}>
                 <strong>{product.buyer?.name || 'A student'}</strong> ({product.buyer?.email || 'RV University'}) has requested to purchase this item. Once handed over, confirm the sale to mark it as Sold Out.
               </p>
-              <button
-                type="button"
-                onClick={handleConfirmSale}
-                disabled={updating}
-                className="btn btn-primary btn-sm"
-                id="confirm-sale-btn"
-              >
-                <CheckCircle2 size={16} />
-                {updating ? 'Confirming...' : 'Confirm Purchase & Mark Sold Out'}
-              </button>
+              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleConfirmSale}
+                  disabled={updating}
+                  className="btn btn-primary btn-sm"
+                  id="confirm-sale-btn"
+                >
+                  <CheckCircle2 size={16} />
+                  {updating ? 'Confirming...' : 'Confirm Purchase & Mark Sold Out'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeclineSale}
+                  disabled={updating}
+                  className="btn btn-secondary btn-sm"
+                  id="decline-sale-btn"
+                >
+                  <X size={16} />
+                  Decline & Make Available
+                </button>
+              </div>
             </div>
           )}
 

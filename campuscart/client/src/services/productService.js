@@ -46,6 +46,11 @@ export const confirmPurchase = async (id) => {
   return response.data;
 };
 
+export const declinePurchase = async (id) => {
+  const response = await api.post(`/products/${id}/decline`);
+  return response.data;
+};
+
 export const updateProduct = async (id, productData) => {
   const response = await api.put(`/products/${id}`, productData);
   return response.data;

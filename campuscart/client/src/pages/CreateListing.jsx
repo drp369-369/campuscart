@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import * as productService from '../services/productService';
-import { PlusCircle, ArrowLeft, Image as ImageIcon, AlertCircle } from 'lucide-react';
+import { PlusCircle, ArrowLeft, Image as ImageIcon, AlertCircle, Upload, MapPin } from 'lucide-react';
 
 const CATEGORIES = [
   'Books',
@@ -15,6 +15,13 @@ const CATEGORIES = [
 ];
 
 const CONDITIONS = ['New', 'Like New', 'Good', 'Fair'];
+
+const RVU_PICKUP_PRESETS = [
+  'RVU Grand Stairs',
+  'Library Front',
+  'Big Mingoes Canteen',
+  'University 3rd Gate',
+];
 
 const SUGGESTED_IMAGES = [
   { label: 'Casio Scientific Calculator', url: '/items/casio-fx991ex.jpg' },
@@ -59,6 +66,35 @@ const CreateListing = () => {
       ...formData,
       imageUrl: url,
     });
+  };
+
+  const handleImageFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setError('Please select a valid image file (JPG, PNG, or WEBP).');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxWidth = 800;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        setFormData((prev) => ({ ...prev, imageUrl: compressedDataUrl }));
+        if (error) setError('');
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = async (e) => {
@@ -214,34 +250,70 @@ const CreateListing = () => {
 
             <div className="form-group">
               <label htmlFor="campus" className="form-label">
-                Campus / Location *
+                RVU Pickup Location *
               </label>
               <input
                 id="campus"
                 type="text"
                 name="campus"
-                placeholder="e.g. RV University Campus"
+                placeholder="e.g. RVU Grand Stairs, RV University"
                 value={formData.campus}
                 onChange={handleChange}
                 className="form-input"
                 required
               />
+              <div className="suggested-image-chips" style={{ marginTop: '0.45rem' }}>
+                {RVU_PICKUP_PRESETS.map((loc) => {
+                  const active = formData.campus === `${loc}, RV University`;
+                  return (
+                    <button
+                      key={loc}
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, campus: `${loc}, RV University` }))}
+                      className={`suggested-image-chip ${active ? 'active' : ''}`}
+                    >
+                      <MapPin size={12} />
+                      {loc}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
           <div className="form-group">
             <label htmlFor="imageUrl" className="form-label">
-              Product Image URL *
+              Product Photo (Upload from Device or Paste URL) *
             </label>
+            <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '0.65rem' }}>
+              <label
+                htmlFor="photo-file-upload"
+                className="btn btn-secondary btn-sm"
+                style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+              >
+                <Upload size={15} />
+                Upload Photo
+              </label>
+              <input
+                id="photo-file-upload"
+                type="file"
+                accept="image/*"
+                onChange={handleImageFileChange}
+                style={{ display: 'none' }}
+              />
+              <span style={{ fontSize: '0.8rem', color: '#64748B' }}>
+                or paste an image URL / choose a sample below
+              </span>
+            </div>
             <input
               id="imageUrl"
-              type="url"
+              type="text"
               name="imageUrl"
-              placeholder="https://example.com/image.jpg"
-              value={formData.imageUrl}
+              placeholder="https://example.com/image.jpg or upload a photo above"
+              value={formData.imageUrl.startsWith('data:image/') ? '' : formData.imageUrl}
               onChange={handleChange}
               className="form-input"
-              required
+              required={!formData.imageUrl}
             />
             <div style={{ marginTop: '0.5rem' }}>
               <span style={{ fontSize: '0.8rem', color: '#64748B' }}>

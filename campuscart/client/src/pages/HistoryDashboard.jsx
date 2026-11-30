@@ -63,6 +63,22 @@ const HistoryDashboard = () => {
     }
   };
 
+  const handleDeclineSale = async (productId) => {
+    try {
+      setConfirmingId(productId);
+      const res = await productService.declinePurchase(productId);
+      if (res && res.success) {
+        setSuccessMsg('Purchase request declined. Item is available again.');
+        setTimeout(() => setSuccessMsg(''), 4000);
+        await fetchHistory();
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to decline request.');
+    } finally {
+      setConfirmingId(null);
+    }
+  };
+
   const formatPrice = (amount) =>
     new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -289,15 +305,25 @@ const HistoryDashboard = () => {
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
                 {activeTab === 'selling' && item.status === 'pending_confirmation' && (
-                  <button
-                    type="button"
-                    onClick={() => handleConfirmSale(item._id)}
-                    disabled={confirmingId === item._id}
-                    className="btn btn-primary btn-sm"
-                  >
-                    <CheckCircle2 size={14} />
-                    {confirmingId === item._id ? 'Confirming...' : 'Confirm & Mark Sold Out'}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleConfirmSale(item._id)}
+                      disabled={confirmingId === item._id}
+                      className="btn btn-primary btn-sm"
+                    >
+                      <CheckCircle2 size={14} />
+                      {confirmingId === item._id ? 'Processing...' : 'Confirm & Mark Sold Out'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeclineSale(item._id)}
+                      disabled={confirmingId === item._id}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      Decline
+                    </button>
+                  </>
                 )}
 
                 <Link to={`/products/${item._id}`} className="btn btn-secondary btn-sm">

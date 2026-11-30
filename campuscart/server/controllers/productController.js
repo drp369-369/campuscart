@@ -458,6 +458,60 @@ const confirmPurchase = async (req, res, next) => {
   }
 };
 
+// @desc    Seller declines purchase request and re-opens listing as Available
+// @route   POST /api/products/:id/decline
+// @access  Private (Seller only)
+const declinePurchase = async (req, res, next) => {
+  try {
+    const userId = req.user._id.toString();
+
+    if (mongoose.connection.readyState === 1) {
+      const listing = await Listing.findById(req.params.id);
+      if (!listing) {
+        return res.status(404).json({ success: false, message: 'Listing not found' });
+      }
+      if (listing.seller.toString() !== userId && req.user.role !== 'admin') {
+        return res.status(403).json({ success: false, message: 'Only the seller can decline this request.' });
+      }
+
+      listing.status = 'available';
+      listing.buyer = null;
+      listing.sellerConfirmed = false;
+      await listing.save();
+
+      const populated = await Listing.findById(listing._id)
+        .populate('seller', 'name email campus')
+        .populate('buyer', 'name email campus');
+
+      return res.status(200).json({
+        success: true,
+        message: 'Purchase request declined. Listing is available again.',
+        data: populated,
+      });
+    }
+
+    const demoItem = DEMO_LISTINGS.find((p) => p._id.toString() === req.params.id.toString());
+    if (!demoItem) {
+      return res.status(404).json({ success: false, message: 'Listing not found' });
+    }
+    if ((demoItem.seller?._id || demoItem.seller)?.toString() !== userId) {
+      return res.status(403).json({ success: false, message: 'Only the seller can decline this request.' });
+    }
+
+    demoItem.status = 'available';
+    demoItem.buyer = null;
+    demoItem.sellerConfirmed = false;
+
+    return res.status(200).json({
+      success: true,
+      message: 'Purchase request declined. Listing is available again.',
+      data: demoItem,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Update a product listing
 // @route   PUT /api/products/:id
 // @access  Private (Owner only)
@@ -590,6 +644,7 @@ module.exports = {
   enquireProduct,
   purchaseProduct,
   confirmPurchase,
+  declinePurchase,
   updateProduct,
   deleteProduct,
 };

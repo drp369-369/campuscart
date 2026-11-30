@@ -8,6 +8,7 @@ const {
   enquireProduct,
   purchaseProduct,
   confirmPurchase,
+  declinePurchase,
   updateProduct,
   deleteProduct,
 } = require('../controllers/productController');
@@ -22,6 +23,7 @@ router.route('/')
 router.post('/:id/enquire', protect, enquireProduct);
 router.post('/:id/purchase', protect, purchaseProduct);
 router.post('/:id/confirm', protect, confirmPurchase);
+router.post('/:id/decline', protect, declinePurchase);
 
 router.route('/:id')
   .get(getProductById)
