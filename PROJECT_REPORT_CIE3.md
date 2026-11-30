@@ -123,15 +123,18 @@ erDiagram
 
     LISTING {
         ObjectId _id PK
-        string title "Item Title (max 100 chars)"
-        string description "Condition & Spec Details (max 1000 chars)"
+        string title "Item Title (max 120 chars)"
+        string description "Condition & Spec Details (max 2000 chars)"
         number price "Listing Price in INR (min 0)"
-        string category "Enum: Textbooks, Electronics, etc."
-        string condition "Enum: Brand New, Like New, Gently Used, Fair"
-        array images "Array of local/remote image URLs"
+        string category "Enum: Books, Electronics, Calculators, Lab Equipment, Furniture, Stationery, Other"
+        string condition "Enum: New, Like New, Good, Fair"
+        string imageUrl "Local asset, URL, or compressed Base64 data URI"
         ObjectId seller FK "References USER._id (Required)"
-        boolean isSold "Item Availability Status (Default: false)"
-        string campusLocation "Pickup Location on Campus"
+        ObjectId buyer FK "References USER._id (Nullable)"
+        boolean sellerConfirmed "Seller confirmed purchase (Default: false)"
+        array enquiries "Embedded student enquiry records"
+        string status "Enum: available, pending_confirmation, sold"
+        string campus "RV University pickup location"
         date createdAt "Timestamp"
         date updatedAt "Timestamp"
     }
@@ -141,24 +144,26 @@ erDiagram
 
 #### 3.2.1 `User` Schema (`campuscart/server/models/User.js`)
 * **`name`** (`String`, Required, Trimmed): Student's registered display name.
-* **`email`** (`String`, Required, Unique, Lowercase, Trimmed, Indexed): Primary identity key preventing duplicate registrations.
+* **`email`** (`String`, Required, Unique, Lowercase, Trimmed, Indexed): Must end with `@rvu.edu.in` on registration.
 * **`password`** (`String`, Required, Min length: 6): Irreversible salt-hashed string (e.g., `$2a$10$...`). Never stored or transmitted in plain text.
-* **`college`** (`String`, Default: `'Campus Community'`): Campus association.
-* **`avatar`** (`String`, Optional): Profile picture URL.
+* **`campus`** (`String`, Required): Standardized to `RV University, Bengaluru`.
 * **`timestamps`** (`createdAt`, `updatedAt`): Automatic document lifecycle timestamps.
 
 #### 3.2.2 `Listing` Schema (`campuscart/server/models/Listing.js`)
-* **`title`** (`String`, Required, Trimmed, Max: 100 chars): Product title.
-* **`description`** (`String`, Required, Max: 1000 chars): Detailed description including course codes or wear condition.
+* **`title`** (`String`, Required, Trimmed, Max: 120 chars): Product title.
+* **`description`** (`String`, Required, Max: 2000 chars): Detailed description including course codes or wear condition.
 * **`price`** (`Number`, Required, Min: 0): Numeric price point in ₹ INR.
 * **`category`** (`String`, Required, Enum): Strictly constrained to:
-  `['Textbooks', 'Electronics', 'Dorm & Living', 'Stationery', 'Lab Equipment', 'Other']`.
+  `['Books', 'Electronics', 'Calculators', 'Lab Equipment', 'Furniture', 'Stationery', 'Other']`.
 * **`condition`** (`String`, Required, Enum): Constrained to:
-  `['Brand New', 'Like New', 'Gently Used', 'Fair']`.
-* **`images`** (`[String]`, Default: `[]`): Array of locally served assets (`/items/casio-fx991ex.jpg`, etc.).
-* **`seller`** (`mongoose.Schema.Types.ObjectId`, Required, Ref: `'User'`): Relational foreign key referencing the owning user.
-* **`isSold`** (`Boolean`, Default: `false`): Status toggle indicating item availability.
-* **`campusLocation`** (`String`, Default: `'Main Campus Quad'`): Designated physical meeting spot.
+  `['New', 'Like New', 'Good', 'Fair']`.
+* **`imageUrl`** (`String`, Required): Local asset (`/items/casio-fx991ex.jpg`), external URL, or compressed Base64 upload.
+* **`seller`** (`mongoose.Schema.Types.ObjectId`, Required, Ref: `'User'`): Relational foreign key referencing the owning seller.
+* **`buyer`** (`mongoose.Schema.Types.ObjectId`, Default: `null`, Ref: `'User'`): Relational foreign key referencing the requesting/purchasing student.
+* **`sellerConfirmed`** (`Boolean`, Default: `false`): Set to `true` when the seller confirms the purchase.
+* **`enquiries`** (`[{ user, name, email, createdAt }]`): Tracks unique student enquiries per listing.
+* **`status`** (`String`, Enum): `['available', 'pending_confirmation', 'sold']`.
+* **`campus`** (`String`, Required): RV University pickup location (e.g., `RVU Grand Stairs`, `Library Front`, `Big Mingoes Canteen`, `University 3rd Gate`).
 * **`timestamps`** (`createdAt`, `updatedAt`): Automatic document lifecycle timestamps.
 
 ---
@@ -170,13 +175,18 @@ CampusCart provides a comprehensive RESTful API following standardized HTTP meth
 | Method | Endpoint Path | Auth Required | Request Payload Summary | Response Status Codes | Functional Description |
 | :---: | :--- | :---: | :--- | :---: | :--- |
 | **GET** | `/api/health` | No | None | `200` | Server health, operational status, and serverless timestamp check. |
-| **POST** | `/api/auth/register` | No | `{ name, email, password, college? }` | `201`, `400` | Registers a new student, hashes password with bcrypt, and returns JWT token + user profile. |
+| **POST** | `/api/auth/register` | No | `{ name, email (@rvu.edu.in), password, campus }` | `201`, `400` | Registers a new RVU student, hashes password with bcrypt, and returns JWT token + profile. |
 | **POST** | `/api/auth/login` | No | `{ email, password }` | `200`, `400`, `401` | Authenticates email and password; generates and returns a signed JWT token. |
 | **GET** | `/api/auth/me` | **Yes** (Bearer) | None | `200`, `401` | Retrieves the currently logged-in student's sanitized profile data. |
-| **GET** | `/api/products` | No | Optional Query: `?search=...&category=...` | `200`, `500` | Retrieves listings with optional case-insensitive keyword search and category filtering. |
-| **GET** | `/api/products/:id` | No | URL Param: Product `id` | `200`, `404`, `500` | Fetches a single listing by ID and populates seller details (`name`, `email`, `college`). |
-| **POST** | `/api/products` | **Yes** (Bearer) | `{ title, description, price, category, condition, campusLocation, images? }` | `201`, `400`, `401` | Creates a new product listing linked to the authenticated user's ID. |
-| **PUT** | `/api/products/:id` | **Yes** (Bearer) | `{ title?, description?, price?, category?, condition?, isSold?, campusLocation? }` | `200`, `401`, `403`, `404` | Updates an existing listing. Validates that `req.user._id` matches `listing.seller`. |
+| **GET** | `/api/products` | No | Optional Query: `?search=...&category=...` | `200`, `500` | Retrieves listings (available, pending, and sold) with keyword search and category filtering. |
+| **GET** | `/api/products/my/history` | **Yes** (Bearer) | None | `200`, `401` | Returns the logged-in user's Selling, Purchase, and Enquiry history. |
+| **GET** | `/api/products/:id` | No | URL Param: Product `id` | `200`, `404`, `500` | Fetches a single listing by ID and populates seller and buyer details. |
+| **POST** | `/api/products` | **Yes** (Bearer) | `{ title, description, price, category, condition, campus, imageUrl }` | `201`, `400`, `401` | Creates a new product listing linked to the authenticated user's ID. |
+| **POST** | `/api/products/:id/enquire` | **Yes** (Bearer) | None | `200`, `400`, `401`, `404` | Records a unique student enquiry on the listing and updates enquiry count. |
+| **POST** | `/api/products/:id/purchase` | **Yes** (Bearer) | None | `200`, `400`, `401`, `404` | Requests purchase (`pending_confirmation`), linking the logged-in student as `buyer`. |
+| **POST** | `/api/products/:id/confirm` | **Yes** (Bearer) | None | `200`, `401`, `403`, `404` | Seller confirms the purchase (`sellerConfirmed: true`, `status: 'sold'`). |
+| **POST** | `/api/products/:id/decline` | **Yes** (Bearer) | None | `200`, `401`, `403`, `404` | Seller declines a pending request and re-opens the listing (`status: 'available'`). |
+| **PUT** | `/api/products/:id` | **Yes** (Bearer) | `{ title?, description?, price?, category?, condition?, status?, campus? }` | `200`, `401`, `403`, `404` | Updates an existing listing. Validates that `req.user._id` matches `listing.seller`. |
 | **DELETE** | `/api/products/:id` | **Yes** (Bearer) | URL Param: Product `id` | `200`, `401`, `403`, `404` | Permanently deletes a listing after verifying seller ownership. |
 
 ---
@@ -230,13 +240,15 @@ The user interface was audited and styled across standard responsive breakpoints
 * **Desktop Viewports (1024px – 1440px+):** Three- and four-column responsive CSS grid, sticky filter sidebar, split-view product details layout with side-by-side gallery and owner actions.
 
 ### 6.2 Key UI Modules
-1. **Glassmorphic Navigation Bar:** Clean blur-filtered sticky navigation bar with active route indicators, quick scroll triggers (`#browse-section`), authenticated user badge, and prominent "Sell an Item" action button.
-2. **Product Catalog & Dynamic Filtering:** Real-time search query box combined with 6 category filter chips that communicate with backend query parameters without reloading the page.
-3. **Interactive Product Details & Lifecycle Actions:** 
-   * **Full Listing Inspection:** High-resolution product images, condition tags, verified seller information box, and campus pickup location.
+1. **Glassmorphic Navigation Bar:** Clean blur-filtered sticky navigation bar with active route indicators, quick scroll triggers (`#browse-section`), **My History** link, authenticated user badge, and prominent "Sell an Item" action button.
+2. **Product Catalog, Availability Filter & Sorting:** Real-time search query box combined with category filter chips, an **All / Available Only** toggle to filter out purchased items, and a sort dropdown (*Newest*, *Price: Low to High*, *Price: High to Low*, *Most Enquired*) with staggered card entrance animations.
+3. **Interactive Product Details, Enquiries & Seller Confirmation:** 
+   * **Enquiry Counter:** Shows how many RV University students have enquired on each card and details page; sellers see the list of enquiring students.
+   * **Purchase & Seller Confirmation Workflow:** Buyers can click **Enquire Now** or **Request Purchase** (`pending_confirmation`). Sellers can **Confirm Purchase & Mark Sold Out** (displaying a **SOLD OUT** badge) or **Decline & Make Available**.
    * **Owner Management Modal:** Real-time modal allowing sellers to update title, price, category, condition, and location.
-   * **Instant Availability Toggle:** Sellers can mark items "Mark as Sold" or "Mark as Available" with a single click via `PUT /api/products/:id`.
-4. **Toast Feedback Notification System:** Inline feedback toasts for successful listing creation, listing updates, status toggles, deletion confirmations, and validation error messages.
+4. **Purchase & Selling History Dashboard (`/history`):** Dedicated dashboard showing each logged-in student's Selling History, Purchase History, and Enquired Items with one-click seller confirmation/decline actions.
+5. **Direct Photo Upload & RVU Presets (`/sell`):** Supports uploading photos directly from device (auto-compressed to Base64 preview) alongside URL input, plus quick RVU pickup location chips (*RVU Grand Stairs*, *Library Front*, *Big Mingoes Canteen*, *University 3rd Gate*).
+6. **Authentication UX:** Official `@rvu.edu.in` domain validation on signup and Show/Hide Password eye toggles on login and registration forms.
 
 ---
 
