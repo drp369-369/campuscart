@@ -1,8 +1,10 @@
 # CampusCart
 
-> **Buy Smart. Sell Easy. Campus Connected.**
+> **Buy Smart. Sell Easy. RV University Connected.**
 
-CampusCart is a dedicated student-to-student web marketplace built for college communities. It enables university students to buy and sell used textbooks, calculators, electronics, lab equipment, furniture, study materials, and other campus essentials at affordable prices.
+**Live Production URL:** [https://campuscart-zeta-five.vercel.app](https://campuscart-zeta-five.vercel.app)
+
+CampusCart is a dedicated student-to-student web marketplace built for **RV University, Bengaluru**. It enables students to buy and sell used textbooks, calculators, electronics, lab equipment, furniture, study materials, and other campus essentials at affordable prices.
 
 ---
 
@@ -19,29 +21,27 @@ CampusCart provides a secure, streamlined, college-focused web platform where ve
 
 ---
 
-## 🚀 Features (Phase 1 MVP)
+## 🚀 Features
 
 - **Marketplace & Discovery**:
-  - Hero banner with quick action prompts.
+  - Hero banner with quick action prompts and smooth animations.
   - Interactive category filter chips (*Books, Electronics, Calculators, Lab Equipment, Furniture, Stationery, Other*).
+  - **All / Available Only** toggle to filter out purchased/sold items, plus **Sort** dropdown (*Newest, Price Low-High, High-Low, Most Enquired*).
   - Live, case-insensitive keyword search against backend listings.
-  - Responsive product grid with pricing, category tags, condition badges, and campus location.
-- **Product Details View**:
-  - Full-resolution product imagery and complete descriptions.
-  - Seller profile card and campus affiliation.
-  - Contact Seller action revealing direct communication channels.
-  - Dynamic ownership controls (listing owner can delete their listing).
-- **Listing Creation**:
-  - Protected route requiring student login.
-  - Comprehensive form validation (title, description, INR pricing, category, condition, campus, image URL).
-  - Instant image suggestions for standard student items.
+  - Responsive product grid with pricing, category tags, condition badges, enquiry counts, and **Sold Out** badges.
+- **Product Details, Enquiries & Seller Confirmation**:
+  - Live **Enquiry Counter** showing how many RVU students have enquired, plus enquirer list for the seller.
+  - **Request Purchase** & **Seller Confirm / Decline** workflow (`available` → `pending_confirmation` → `sold` / **SOLD OUT**).
+  - Inline Edit Listing modal and Delete Listing controls with strict owner verification.
+- **Purchase & Selling History Dashboard (`/history`)**:
+  - Dedicated activity dashboard showing each logged-in student's Selling History, Purchase History, and Enquired Items.
+- **Listing Creation (`/sell`)**:
+  - Direct **Upload Photo** from device (auto-compressed Base64 preview) alongside image URL and sample presets.
+  - Quick RVU pickup presets (*RVU Grand Stairs, Library Front, Big Mingoes Canteen, University 3rd Gate*).
 - **Authentication & Security**:
-  - User registration with name, university email, campus, and hashed password.
-  - JWT-based authentication with token persistence.
-  - Password hashing via `bcryptjs`.
+  - Official `@rvu.edu.in` email validation on signup and Show/Hide Password eye toggles.
+  - JWT-based authentication with `bcryptjs` password hashing.
   - Protected API routes and client-side route guards (`<ProtectedRoute>`).
-- **Modern Responsive Design**:
-  - Polished startup aesthetic with custom CSS tokens, modern typography (*Plus Jakarta Sans* & *Inter*), subtle card elevations, and clear call-to-actions.
 
 ---
 
