@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import * as productService from '../services/productService';
+import * as monetizationService from '../services/monetizationService';
 import ProductCard from '../components/ProductCard';
 import CategoryFilter from '../components/CategoryFilter';
 import SearchBar from '../components/SearchBar';
@@ -9,6 +10,8 @@ import { Sparkles, PlusCircle, AlertTriangle, PackageOpen, ArrowDown, ShieldChec
 
 const Marketplace = () => {
   const [products, setProducts] = useState([]);
+  const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [campusAds, setCampusAds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -81,6 +84,22 @@ const Marketplace = () => {
   useEffect(() => {
     fetchProducts();
   }, [currentCategory, currentSearch]);
+
+  useEffect(() => {
+    const loadPromosAndAds = async () => {
+      try {
+        const [featRes, adsRes] = await Promise.all([
+          monetizationService.getFeaturedPromotions().catch(() => ({ data: [] })),
+          monetizationService.getActiveAdvertisements().catch(() => ({ data: [] })),
+        ]);
+        setFeaturedProducts(featRes?.data || []);
+        setCampusAds(adsRes?.data || []);
+      } catch (err) {
+        // ignore
+      }
+    };
+    loadPromosAndAds();
+  }, []);
 
   // Handle smooth scroll when navigating to #browse-section
   useEffect(() => {
@@ -174,6 +193,46 @@ const Marketplace = () => {
         selectedCategory={currentCategory}
         onSelectCategory={handleCategorySelect}
       />
+
+      {/* Featured Promoted Listings (only shown when active promotions exist) */}
+      {featuredProducts.length > 0 && (
+        <section style={{ marginBottom: '2.25rem' }}>
+          <div className="section-header" style={{ marginBottom: '0.75rem' }}>
+            <div>
+              <h2 className="section-title" style={{ fontSize: '1.35rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Sparkles size={18} color="#4F46E5" />
+                Featured Listings
+              </h2>
+            </div>
+            <Link to="/plans" className="btn btn-secondary btn-sm">
+              Promote Your Item
+            </Link>
+          </div>
+          <div className="product-grid">
+            {featuredProducts.map((fp, i) => (
+              <ProductCard key={`feat-${fp._id}`} product={fp} index={i} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Sponsored Campus Businesses (only shown when admin-approved ads exist) */}
+      {campusAds.length > 0 && (
+        <section style={{ marginBottom: '2.25rem' }}>
+          <div className="campus-ads-strip">
+            {campusAds.map((ad) => (
+              <div key={ad._id} className="campus-ad-card">
+                <span className="ad-sponsored-pill">Sponsored · {ad.category}</span>
+                <h4 style={{ margin: '0.4rem 0 0.2rem', color: '#0F172A' }}>{ad.headline}</h4>
+                <p style={{ margin: 0, fontSize: '0.85rem', color: '#475569' }}>{ad.description}</p>
+                <div style={{ marginTop: '0.5rem', fontSize: '0.8rem', fontWeight: 600, color: '#4F46E5' }}>
+                  {ad.businessName}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Product Listings Section */}
       <section id="browse-section" style={{ scrollMarginTop: '80px' }}>

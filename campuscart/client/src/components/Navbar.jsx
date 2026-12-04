@@ -1,18 +1,85 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ShoppingBag, PlusCircle, LogOut, LogIn, UserPlus, User, Menu, X, Compass, Home, History } from 'lucide-react';
+import { useCart } from '../context/CartContext';
+import * as notificationService from '../services/notificationService';
+import {
+  ShoppingBag,
+  ShoppingCart,
+  PlusCircle,
+  LogOut,
+  LogIn,
+  UserPlus,
+  User,
+  Menu,
+  X,
+  Compass,
+  Home,
+  History,
+  Bell,
+  Sparkles,
+  Package,
+  Shield,
+} from 'lucide-react';
 
 const Navbar = () => {
   const { currentUser, isAuthenticated, logout } = useAuth();
+  const { cartCount } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Close mobile menu whenever route changes
   useEffect(() => {
     setMobileMenuOpen(false);
+    setNotifOpen(false);
   }, [location.pathname]);
+
+  const fetchNotifications = async () => {
+    if (!isAuthenticated) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    try {
+      const res = await notificationService.getNotifications();
+      if (res && res.success) {
+        setNotifications(res.data || []);
+        setUnreadCount(res.unreadCount || 0);
+      }
+    } catch (err) {
+      // Silent fail if offline
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+  }, [isAuthenticated, location.pathname]);
+
+  const handleMarkRead = async (notif) => {
+    try {
+      if (!notif.isRead) {
+        await notificationService.markNotificationRead(notif._id);
+        fetchNotifications();
+      }
+      setNotifOpen(false);
+      if (notif.link) navigate(notif.link);
+    } catch (err) {
+      setNotifOpen(false);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationService.markAllNotificationsRead();
+      fetchNotifications();
+    } catch (err) {
+      // ignore
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -22,6 +89,7 @@ const Navbar = () => {
 
   const closeMenu = () => {
     setMobileMenuOpen(false);
+    setNotifOpen(false);
   };
 
   const handleHomeClick = (e) => {
@@ -39,9 +107,7 @@ const Navbar = () => {
     if (location.pathname === '/') {
       e.preventDefault();
       const elem = document.getElementById('browse-section');
-      if (elem) {
-        elem.scrollIntoView({ behavior: 'smooth' });
-      }
+      if (elem) elem.scrollIntoView({ behavior: 'smooth' });
     } else {
       navigate('/#browse-section');
       setTimeout(() => {
@@ -61,7 +127,6 @@ const Navbar = () => {
           <span>CampusCart</span>
         </Link>
 
-        {/* Mobile Hamburger Toggle Button */}
         <button
           type="button"
           className="mobile-menu-toggle"
@@ -92,6 +157,15 @@ const Navbar = () => {
           </button>
 
           <Link
+            to="/plans"
+            className={`nav-link-btn ${location.pathname === '/plans' ? 'active' : ''}`}
+            onClick={closeMenu}
+          >
+            <Sparkles size={16} />
+            <span>Pro & Ads</span>
+          </Link>
+
+          <Link
             to="/sell"
             className={`btn btn-primary btn-sm ${location.pathname === '/sell' ? 'active' : ''}`}
             onClick={closeMenu}
@@ -103,18 +177,98 @@ const Navbar = () => {
           {isAuthenticated ? (
             <div className="nav-user-group">
               <Link
+                to="/cart"
+                className={`nav-link-btn ${location.pathname === '/cart' ? 'active' : ''}`}
+                onClick={closeMenu}
+                id="nav-cart-link"
+                style={{ position: 'relative' }}
+              >
+                <ShoppingCart size={16} />
+                <span>Cart</span>
+                {cartCount > 0 && <span className="nav-count-badge">{cartCount}</span>}
+              </Link>
+
+              <Link
+                to="/orders/purchases"
+                className={`nav-link-btn ${location.pathname.startsWith('/orders') ? 'active' : ''}`}
+                onClick={closeMenu}
+                id="nav-orders-link"
+              >
+                <Package size={16} />
+                <span>Orders</span>
+              </Link>
+
+              <Link
                 to="/history"
                 className={`nav-link-btn ${location.pathname === '/history' ? 'active' : ''}`}
                 onClick={closeMenu}
                 id="nav-history-link"
               >
                 <History size={16} />
-                <span>My History</span>
+                <span>History</span>
               </Link>
-              <Link to="/history" className="nav-user-badge" onClick={closeMenu} title="View Purchase & Selling History">
+
+              {currentUser?.role === 'admin' && (
+                <Link
+                  to="/admin"
+                  className={`nav-link-btn ${location.pathname === '/admin' ? 'active' : ''}`}
+                  onClick={closeMenu}
+                  id="nav-admin-link"
+                >
+                  <Shield size={16} />
+                  <span>Admin</span>
+                </Link>
+              )}
+
+              {/* Notification Bell */}
+              <div style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  className="nav-link-btn"
+                  onClick={() => setNotifOpen((prev) => !prev)}
+                  aria-label="Notifications"
+                  id="nav-notif-btn"
+                >
+                  <Bell size={16} />
+                  {unreadCount > 0 && <span className="nav-count-badge">{unreadCount}</span>}
+                </button>
+
+                {notifOpen && (
+                  <div className="notif-dropdown">
+                    <div className="notif-dropdown-header">
+                      <strong>Notifications</strong>
+                      {unreadCount > 0 && (
+                        <button type="button" onClick={handleMarkAllRead} className="notif-mark-all">
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+                    {notifications.length === 0 ? (
+                      <div className="notif-empty">No notifications yet.</div>
+                    ) : (
+                      <div className="notif-list">
+                        {notifications.slice(0, 8).map((n) => (
+                          <button
+                            key={n._id}
+                            type="button"
+                            onClick={() => handleMarkRead(n)}
+                            className={`notif-item ${!n.isRead ? 'unread' : ''}`}
+                          >
+                            <div className="notif-item-title">{n.title}</div>
+                            <div className="notif-item-msg">{n.message}</div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <Link to="/history" className="nav-user-badge" onClick={closeMenu} title="View Profile & History">
                 <User size={15} />
                 <span>{currentUser?.name?.split(' ')[0] || 'Student'}</span>
               </Link>
+
               <button
                 type="button"
                 onClick={handleLogout}
@@ -151,7 +305,6 @@ const Navbar = () => {
         </nav>
       </div>
 
-      {/* Backdrop overlay for mobile menu */}
       {mobileMenuOpen && (
         <div
           className="mobile-backdrop"

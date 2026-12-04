@@ -36,6 +36,18 @@ const userSchema = new mongoose.Schema(
       enum: ['student', 'admin'],
       default: 'student',
     },
+    isPro: {
+      type: Boolean,
+      default: false,
+    },
+    proExpiresAt: {
+      type: Date,
+      default: null,
+    },
+    proCredits: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,

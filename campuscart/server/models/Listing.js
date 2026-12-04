@@ -83,8 +83,25 @@ const listingSchema = new mongoose.Schema(
     ],
     status: {
       type: String,
-      enum: ['available', 'pending_confirmation', 'sold'],
+      enum: ['available', 'reserved', 'pending_confirmation', 'sold'],
       default: 'available',
+    },
+    reservedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    reservedUntil: {
+      type: Date,
+      default: null,
+    },
+    isPromoted: {
+      type: Boolean,
+      default: false,
+    },
+    promotionExpiresAt: {
+      type: Date,
+      default: null,
     },
   },
   {

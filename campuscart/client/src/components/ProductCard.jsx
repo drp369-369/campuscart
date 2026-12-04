@@ -51,6 +51,25 @@ const ProductCard = ({ product, index = 0 }) => {
           }}
         />
         <span className="product-card-category">{category}</span>
+        {product.isPromoted && (
+          <span
+            style={{
+              position: 'absolute',
+              top: '2.65rem',
+              left: '0.75rem',
+              background: 'linear-gradient(135deg, #4F46E5, #7C3AED)',
+              color: '#FFFFFF',
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              padding: '0.18rem 0.55rem',
+              borderRadius: '4px',
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+            }}
+          >
+            Sponsored
+          </span>
+        )}
         <span className="product-card-condition">{condition}</span>
         {status === 'sold' && (
           <span
@@ -70,6 +89,29 @@ const ProductCard = ({ product, index = 0 }) => {
             }}
           >
             Sold Out
+          </span>
+        )}
+        {status === 'reserved' && (
+          <span
+            style={{
+              position: 'absolute',
+              bottom: '0.75rem',
+              left: '0.75rem',
+              backgroundColor: 'rgba(79, 70, 229, 0.92)',
+              color: '#FFFFFF',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              padding: '0.22rem 0.65rem',
+              borderRadius: '6px',
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.3rem',
+            }}
+          >
+            <Clock size={12} />
+            Reserved in Checkout
           </span>
         )}
         {status === 'pending_confirmation' && (

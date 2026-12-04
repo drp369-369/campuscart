@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import * as productService from '../services/productService';
 import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 import LoadingSpinner from '../components/LoadingSpinner';
 import {
   ArrowLeft,
@@ -19,8 +20,10 @@ import {
   X,
   MessageSquare,
   ShoppingBag,
+  ShoppingCart,
   Clock,
   Users,
+  Sparkles,
 } from 'lucide-react';
 
 const CATEGORIES = [
@@ -39,6 +42,7 @@ const ProductDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { currentUser, isAuthenticated } = useAuth();
+  const { addItem } = useCart();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -146,6 +150,36 @@ const ProductDetails = () => {
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to send enquiry.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleBuyNow = () => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: { pathname: `/products/${id}` } } });
+      return;
+    }
+    if (product.status !== 'available') {
+      setError('This listing is not available for purchase.');
+      return;
+    }
+    navigate('/checkout', { state: { items: [product] } });
+  };
+
+  const handleAddToCart = async () => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: { pathname: `/products/${id}` } } });
+      return;
+    }
+    try {
+      setUpdating(true);
+      setError('');
+      const res = await addItem(product._id);
+      setSuccessMessage(res.message || 'Added to your CampusCart!');
+      setTimeout(() => setSuccessMessage(''), 4000);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to add item to cart.');
     } finally {
       setUpdating(false);
     }
@@ -309,6 +343,16 @@ const ProductDetails = () => {
 
         {isOwner && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            {product.status === 'available' && (
+              <Link
+                to={`/plans?promote=${product._id}`}
+                className="btn btn-primary btn-sm"
+                id="promote-listing-btn"
+              >
+                <Sparkles size={15} />
+                Promote Listing
+              </Link>
+            )}
             <button
               onClick={handleToggleStatus}
               className={`btn btn-sm ${product.status === 'available' ? 'btn-secondary' : 'btn-primary'}`}
@@ -555,6 +599,25 @@ const ProductDetails = () => {
                       SOLD OUT — Confirmed by seller {product.buyer?.name ? `(Purchased by ${product.buyer.name})` : ''}.
                     </span>
                   </div>
+                ) : product.status === 'reserved' ? (
+                  <div
+                    style={{
+                      background: '#FFFBEB',
+                      border: '1px solid #FDE68A',
+                      borderRadius: '8px',
+                      padding: '0.9rem 1rem',
+                      color: '#92400E',
+                      fontWeight: 600,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                    }}
+                  >
+                    <Clock size={18} color="#D97706" />
+                    <span>
+                      Reserved in Checkout — Another student is currently completing payment for this item.
+                    </span>
+                  </div>
                 ) : product.status === 'pending_confirmation' ? (
                   <div
                     style={{
@@ -571,12 +634,35 @@ const ProductDetails = () => {
                   >
                     <Clock size={18} color="#D97706" />
                     <span>
-                      Purchase requested by {product.buyer?.name || 'a student'} — awaiting seller confirmation.
+                      Order Paid / Requested — Awaiting seller confirmation.
                     </span>
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    <button
+                      type="button"
+                      onClick={handleBuyNow}
+                      disabled={updating}
+                      className="btn btn-primary btn-block btn-lg"
+                      id="buy-now-btn"
+                    >
+                      <ShoppingBag size={18} />
+                      Buy Now & Checkout
+                    </button>
+
                     <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={handleAddToCart}
+                        disabled={updating}
+                        className="btn btn-secondary"
+                        style={{ flex: 1, minWidth: '150px' }}
+                        id="add-to-cart-btn"
+                      >
+                        <ShoppingCart size={17} />
+                        Add to Cart
+                      </button>
+
                       <button
                         type="button"
                         onClick={handleEnquire}
@@ -586,19 +672,7 @@ const ProductDetails = () => {
                         id="enquire-btn"
                       >
                         <MessageSquare size={17} />
-                        {updating ? 'Sending...' : 'Enquire Now'}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handlePurchase}
-                        disabled={updating}
-                        className="btn btn-primary"
-                        style={{ flex: 1, minWidth: '170px' }}
-                        id="buy-now-btn"
-                      >
-                        <ShoppingBag size={17} />
-                        {updating ? 'Processing...' : 'Request Purchase'}
+                        {updating ? 'Sending...' : 'Enquire'}
                       </button>
                     </div>
 

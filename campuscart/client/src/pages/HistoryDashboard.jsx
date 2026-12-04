@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import * as productService from '../services/productService';
+import * as orderService from '../services/orderService';
 import { useAuth } from '../context/AuthContext';
 import LoadingSpinner from '../components/LoadingSpinner';
 import {
@@ -16,7 +17,7 @@ import {
 
 const HistoryDashboard = () => {
   const { currentUser } = useAuth();
-  const [history, setHistory] = useState({ selling: [], purchased: [], enquired: [] });
+  const [history, setHistory] = useState({ selling: [], purchased: [], enquired: [], activeOrders: [], completedOrders: [] });
   const [activeTab, setActiveTab] = useState('selling');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,12 +28,27 @@ const HistoryDashboard = () => {
     try {
       setLoading(true);
       setError('');
-      const res = await productService.getUserHistory();
+      const [res, buyOrdersRes, sellOrdersRes] = await Promise.all([
+        productService.getUserHistory(),
+        orderService.getMyPurchases().catch(() => ({ data: [] })),
+        orderService.getMySales().catch(() => ({ data: [] })),
+      ]);
+
+      const allOrders = [...(buyOrdersRes?.data || []), ...(sellOrdersRes?.data || [])];
+      const activeOrders = allOrders.filter((o) =>
+        ['PENDING_PAYMENT', 'PAID', 'CONFIRMED', 'READY_FOR_PICKUP', 'REFUND_PENDING'].includes(o.orderStatus)
+      );
+      const completedOrders = allOrders.filter((o) =>
+        ['COMPLETED', 'REFUNDED', 'CANCELLED', 'PAYMENT_FAILED'].includes(o.orderStatus)
+      );
+
       if (res && res.data) {
         setHistory({
           selling: res.data.selling || [],
           purchased: res.data.purchased || [],
           enquired: res.data.enquired || [],
+          activeOrders,
+          completedOrders,
         });
       }
     } catch (err) {
@@ -234,6 +250,26 @@ const HistoryDashboard = () => {
           <MessageSquare size={15} />
           Enquired Items ({history.enquired.length})
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('activeOrders')}
+          className={`category-chip ${activeTab === 'activeOrders' ? 'active' : ''}`}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.55rem 1rem' }}
+        >
+          <Clock size={15} />
+          Active Orders ({history.activeOrders.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('completedOrders')}
+          className={`category-chip ${activeTab === 'completedOrders' ? 'active' : ''}`}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.55rem 1rem' }}
+        >
+          <CheckCircle2 size={15} />
+          Completed Orders ({history.completedOrders.length})
+        </button>
       </div>
 
       {/* List */}
@@ -254,7 +290,46 @@ const HistoryDashboard = () => {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {currentItems.map((item) => (
+          {currentItems.map((item) => {
+            const isOrderTab = activeTab === 'activeOrders' || activeTab === 'completedOrders';
+            if (isOrderTab) {
+              return (
+                <div
+                  key={item._id}
+                  style={{
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: '1rem 1.25rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '1rem',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: '1 1 300px' }}>
+                    <img
+                      src={item.productImage || item.listing?.imageUrl}
+                      alt={item.productTitle}
+                      style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #E2E8F0' }}
+                    />
+                    <div>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#4F46E5' }}>{item.orderNumber}</span>
+                      <h3 style={{ margin: '0.15rem 0', fontSize: '1.05rem', color: '#0F172A' }}>{item.productTitle}</h3>
+                      <div style={{ fontSize: '0.88rem', color: '#475569' }}>
+                        <strong>{formatPrice(item.totalAmount)}</strong> · Status: <strong>{item.orderStatus.replace(/_/g, ' ')}</strong> · {item.pickupLocation}
+                      </div>
+                    </div>
+                  </div>
+                  <Link to={`/orders/${item._id}`} className="btn btn-secondary btn-sm">
+                    Track Order
+                    <ArrowRight size={14} />
+                  </Link>
+                </div>
+              );
+            }
+            return (
             <div
               key={item._id}
               style={{
@@ -332,7 +407,8 @@ const HistoryDashboard = () => {
                 </Link>
               </div>
             </div>
-          ))}
+          );
+          })}
         </div>
       )}
     </div>

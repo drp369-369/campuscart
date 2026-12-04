@@ -23,7 +23,16 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json({ limit: '5mb' }));
+app.use(
+  express.json({
+    limit: '5mb',
+    verify: (req, res, buf) => {
+      if (req.originalUrl && req.originalUrl.startsWith('/api/payments/webhook')) {
+        req.rawBody = buf.toString('utf8');
+      }
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
 // Ensure DB connection for serverless invocation
@@ -48,12 +57,39 @@ app.get('/api/health', (req, res) => {
 // Authentication Routes
 app.use('/api/auth', require('./routes/authRoutes'));
 
-// Product Routes (configured by Chethan in Step 3)
-try {
-  app.use('/api/products', require('./routes/productRoutes'));
-} catch (e) {
-  // Graceful fallback before productRoutes are mounted
-}
+// Product Routes
+app.use('/api/products', require('./routes/productRoutes'));
+
+// Transactional & Revenue Routes
+app.use('/api/cart', require('./routes/cartRoutes'));
+app.use('/api/orders', require('./routes/orderRoutes'));
+app.use('/api/payments', require('./routes/paymentRoutes'));
+app.use('/api/promotions', require('./routes/promotionRoutes'));
+app.use('/api/subscriptions', require('./routes/subscriptionRoutes'));
+app.use('/api/advertisements', require('./routes/advertisementRoutes'));
+app.use('/api/notifications', require('./routes/notificationRoutes'));
+app.use('/api/admin', require('./routes/adminRoutes'));
+
+const { getPlatformConfig } = require('./utils/notificationHelper');
+const { isRazorpayConfigured, isTestMode } = require('./utils/razorpayHelper');
+
+app.get('/api/config/public', async (req, res, next) => {
+  try {
+    const config = await getPlatformConfig();
+    return res.status(200).json({
+      success: true,
+      data: {
+        serviceFeePercent: config.serviceFeePercent,
+        reservationMinutes: config.reservationMinutes,
+        proMonthlyPrice: config.proMonthlyPrice,
+        gatewayConfigured: isRazorpayConfigured(),
+        isTestMode: isTestMode(),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Error Handling Middleware
 app.use(notFound);
