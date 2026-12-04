@@ -15,9 +15,25 @@ const DEFAULT_AD_PACKAGES = [
   { id: 'PREMIUM', name: 'Premium Campus Partner', price: 1999, days: 30 },
 ];
 
+const { DEMO_NOTIFICATIONS } = require('../config/demoStore');
+
 const createNotification = async ({ user, type = 'GENERAL', title, message, link = '/' }) => {
   try {
-    if (mongoose.connection.readyState !== 1 || !user) return null;
+    if (!user) return null;
+    if (mongoose.connection.readyState !== 1) {
+      const notif = {
+        _id: new mongoose.Types.ObjectId().toString(),
+        user: user._id ? user._id.toString() : user.toString(),
+        type,
+        title,
+        message,
+        link,
+        isRead: false,
+        createdAt: new Date(),
+      };
+      DEMO_NOTIFICATIONS.unshift(notif);
+      return notif;
+    }
     return await Notification.create({ user, type, title, message, link });
   } catch (err) {
     console.error('Notification creation error:', err.message);

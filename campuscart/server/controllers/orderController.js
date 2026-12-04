@@ -4,6 +4,7 @@ const Order = require('../models/Order');
 const Listing = require('../models/Listing');
 const Refund = require('../models/Refund');
 const Payment = require('../models/Payment');
+const { DEMO_LISTINGS, DEMO_ORDERS } = require('../config/demoStore');
 const {
   getPlatformConfig,
   releaseExpiredReservations,
@@ -50,9 +51,72 @@ const createCheckoutOrders = async (req, res, next) => {
     }
 
     if (mongoose.connection.readyState !== 1) {
-      return res.status(503).json({
-        success: false,
-        message: 'Transactional checkout requires an active MongoDB connection.',
+      const config = await getPlatformConfig();
+      const reservedUntil = new Date(Date.now() + (config.reservationMinutes || 15) * 60 * 1000);
+      const uniqueIds = [...new Set(listingIds.map(String))];
+      const userId = req.user._id.toString();
+      const targets = [];
+
+      for (const id of uniqueIds) {
+        const item = DEMO_LISTINGS.find((l) => l._id.toString() === id);
+        if (!item || item.status !== 'available' || (item.seller?._id || item.seller)?.toString() === userId) {
+          return res.status(409).json({
+            success: false,
+            message: 'One or more selected items are no longer available or belong to you.',
+          });
+        }
+        targets.push(item);
+      }
+
+      const orders = [];
+      for (const item of targets) {
+        item.status = 'reserved';
+        item.reservedBy = userId;
+        item.reservedUntil = reservedUntil;
+
+        const productPrice = Number(item.price);
+        const platformFee = Math.round((productPrice * config.serviceFeePercent) / 100);
+        const totalAmount = productPrice + platformFee;
+
+        const order = {
+          _id: new mongoose.Types.ObjectId().toString(),
+          orderNumber: generateOrderNumber(),
+          buyer: {
+            _id: req.user._id,
+            name: req.user.name,
+            email: req.user.email,
+            campus: req.user.campus,
+          },
+          seller: item.seller,
+          listing: item,
+          productTitle: item.title,
+          productImage: item.imageUrl,
+          productPrice,
+          platformFee,
+          totalAmount,
+          paymentStatus: 'PENDING',
+          orderStatus: 'PENDING_PAYMENT',
+          pickupLocation: pickupLocation.trim(),
+          pickupNote: pickupNote.trim(),
+          reservedUntil,
+          statusHistory: [
+            {
+              status: 'PENDING_PAYMENT',
+              note: `Listing reserved for ${config.reservationMinutes || 15} minutes awaiting payment proof.`,
+              updatedAt: new Date(),
+            },
+          ],
+          createdAt: new Date(),
+        };
+        DEMO_ORDERS.unshift(order);
+        orders.push(order);
+      }
+
+      const totalPayable = orders.reduce((sum, o) => sum + o.totalAmount, 0);
+      return res.status(201).json({
+        success: true,
+        message: 'Checkout session created and listing(s) reserved.',
+        data: { orders, totalPayable, reservedUntil },
       });
     }
 
@@ -161,7 +225,9 @@ const createCheckoutOrders = async (req, res, next) => {
 const getMyPurchases = async (req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) {
-      return res.status(200).json({ success: true, data: [] });
+      const userId = req.user._id.toString();
+      const orders = DEMO_ORDERS.filter((o) => (o.buyer?._id || o.buyer)?.toString() === userId);
+      return res.status(200).json({ success: true, count: orders.length, data: orders });
     }
 
     const orders = await Order.find({ buyer: req.user._id })
@@ -181,7 +247,9 @@ const getMyPurchases = async (req, res, next) => {
 const getMySales = async (req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) {
-      return res.status(200).json({ success: true, data: [] });
+      const userId = req.user._id.toString();
+      const orders = DEMO_ORDERS.filter((o) => (o.seller?._id || o.seller)?.toString() === userId);
+      return res.status(200).json({ success: true, count: orders.length, data: orders });
     }
 
     const orders = await Order.find({ seller: req.user._id })
@@ -201,7 +269,11 @@ const getMySales = async (req, res, next) => {
 const getOrderById = async (req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) {
-      return res.status(404).json({ success: false, message: 'Order not found' });
+      const found = DEMO_ORDERS.find((o) => o._id.toString() === req.params.id.toString());
+      if (!found) {
+        return res.status(404).json({ success: false, message: 'Order not found' });
+      }
+      return res.status(200).json({ success: true, data: found });
     }
 
     const order = await Order.findById(req.params.id)
@@ -236,6 +308,35 @@ const updateOrderStatus = async (req, res, next) => {
     const { status: nextStatus, note = '' } = req.body;
     if (!nextStatus) {
       return res.status(400).json({ success: false, message: 'Target order status is required.' });
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      const order = DEMO_ORDERS.find((o) => o._id.toString() === req.params.id.toString());
+      if (!order) {
+        return res.status(404).json({ success: false, message: 'Order not found.' });
+      }
+      order.orderStatus = nextStatus;
+      order.statusHistory.push({
+        status: nextStatus,
+        note: note || `Order updated to ${nextStatus.replace(/_/g, ' ')}.`,
+        updatedAt: new Date(),
+      });
+      if (nextStatus === 'CANCELLED') {
+        const listing = DEMO_LISTINGS.find((l) => l._id.toString() === (order.listing?._id || order.listing)?.toString());
+        if (listing) {
+          listing.status = 'available';
+          listing.reservedBy = null;
+          listing.reservedUntil = null;
+        }
+      } else if (nextStatus === 'COMPLETED') {
+        const listing = DEMO_LISTINGS.find((l) => l._id.toString() === (order.listing?._id || order.listing)?.toString());
+        if (listing) {
+          listing.status = 'sold';
+          listing.sellerConfirmed = true;
+          listing.buyer = order.buyer;
+        }
+      }
+      return res.status(200).json({ success: true, message: `Order updated to ${nextStatus}`, data: order });
     }
 
     const order = await Order.findById(req.params.id);

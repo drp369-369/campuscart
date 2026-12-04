@@ -252,7 +252,14 @@ const DEMO_LISTINGS = [
   },
 ];
 
+const DEMO_CARTS = {};
+const DEMO_ORDERS = [];
+const DEMO_NOTIFICATIONS = [];
+
 module.exports = {
   DEMO_USERS,
   DEMO_LISTINGS,
+  DEMO_CARTS,
+  DEMO_ORDERS,
+  DEMO_NOTIFICATIONS,
 };

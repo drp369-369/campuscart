@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Cart = require('../models/Cart');
 const Listing = require('../models/Listing');
+const { DEMO_CARTS, DEMO_LISTINGS } = require('../config/demoStore');
 const { getPlatformConfig, releaseExpiredReservations } = require('../utils/notificationHelper');
 
 // @desc    Get logged-in user's shopping cart
@@ -9,9 +10,25 @@ const { getPlatformConfig, releaseExpiredReservations } = require('../utils/noti
 const getCart = async (req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) {
+      const userId = req.user._id.toString();
+      const ids = DEMO_CARTS[userId] || [];
+      const items = ids
+        .map((id) => DEMO_LISTINGS.find((l) => l._id.toString() === id.toString()))
+        .filter(Boolean)
+        .map((listing) => ({ listing, quantity: 1 }));
+      const availableItems = items.filter((i) => i.listing.status === 'available');
+      const subtotal = availableItems.reduce((sum, i) => sum + (i.listing.price || 0), 0);
+      const serviceFeePercent = 2;
+      const serviceFee = Math.round((subtotal * serviceFeePercent) / 100);
       return res.status(200).json({
         success: true,
-        data: { items: [], subtotal: 0, serviceFeePercent: 2, serviceFee: 0, totalAmount: 0 },
+        data: {
+          items,
+          subtotal,
+          serviceFeePercent,
+          serviceFee,
+          totalAmount: subtotal + serviceFee,
+        },
       });
     }
 
@@ -27,7 +44,6 @@ const getCart = async (req, res, next) => {
       cart = await Cart.create({ user: req.user._id, items: [] });
     }
 
-    // Filter out any deleted listings
     const validItems = cart.items.filter((item) => item.listing !== null);
     if (validItems.length !== cart.items.length) {
       cart.items = validItems.map((i) => ({ listing: i.listing._id, quantity: 1, addedAt: i.addedAt }));
@@ -65,10 +81,25 @@ const addToCart = async (req, res, next) => {
     }
 
     if (mongoose.connection.readyState !== 1) {
-      return res.status(503).json({
-        success: false,
-        message: 'Cart persistence requires an active MongoDB connection.',
-      });
+      const userId = req.user._id.toString();
+      const listing = DEMO_LISTINGS.find((l) => l._id.toString() === listingId.toString());
+      if (!listing) {
+        return res.status(404).json({ success: false, message: 'Product listing not found' });
+      }
+      if ((listing.seller?._id || listing.seller)?.toString() === userId) {
+        return res.status(400).json({ success: false, message: 'You cannot add your own listing to the cart.' });
+      }
+      if (listing.status !== 'available') {
+        return res.status(400).json({
+          success: false,
+          message: `This item is currently ${listing.status.replace('_', ' ')} and cannot be added to cart.`,
+        });
+      }
+      if (!DEMO_CARTS[userId]) DEMO_CARTS[userId] = [];
+      if (!DEMO_CARTS[userId].includes(listing._id.toString())) {
+        DEMO_CARTS[userId].push(listing._id.toString());
+      }
+      return res.status(201).json({ success: true, message: 'Added to CampusCart!' });
     }
 
     await releaseExpiredReservations();
@@ -120,6 +151,10 @@ const addToCart = async (req, res, next) => {
 const removeFromCart = async (req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) {
+      const userId = req.user._id.toString();
+      if (DEMO_CARTS[userId]) {
+        DEMO_CARTS[userId] = DEMO_CARTS[userId].filter((id) => id.toString() !== req.params.id.toString());
+      }
       return res.status(200).json({ success: true, message: 'Item removed from cart' });
     }
 

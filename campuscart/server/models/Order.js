@@ -83,6 +83,18 @@ const orderSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    paymentMethod: {
+      type: String,
+      default: 'UPI / Razorpay',
+    },
+    transactionRef: {
+      type: String,
+      default: null,
+    },
+    paymentProofImage: {
+      type: String,
+      default: null,
+    },
     pickupLocation: {
       type: String,
       required: true,

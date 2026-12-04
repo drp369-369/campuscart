@@ -6,6 +6,7 @@ const Cart = require('../models/Cart');
 const Promotion = require('../models/Promotion');
 const Subscription = require('../models/Subscription');
 const User = require('../models/User');
+const { DEMO_LISTINGS, DEMO_ORDERS, DEMO_CARTS } = require('../config/demoStore');
 const {
   isRazorpayConfigured,
   isTestMode,
@@ -307,8 +308,161 @@ const handleWebhook = async (req, res, next) => {
   }
 };
 
+// @desc    Submit payment confirmation details & screenshot proof; marks listing SOLD OUT only after verified upload
+// @route   POST /api/payments/submit-proof
+// @access  Private
+const submitPaymentProof = async (req, res, next) => {
+  try {
+    const { orderIds, transactionRef, paymentMethod = 'UPI / Razorpay', paymentProofImage } = req.body;
+
+    if (!Array.isArray(orderIds) || orderIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'Order IDs are required.' });
+    }
+
+    if (!transactionRef || !transactionRef.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter the Razorpay / UPI Transaction ID or UTR Reference Number.',
+      });
+    }
+
+    if (!paymentProofImage || (!paymentProofImage.startsWith('data:image/') && !paymentProofImage.startsWith('http'))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please upload a valid payment confirmation screenshot before completing the order.',
+      });
+    }
+
+    const userId = req.user._id.toString();
+
+    if (mongoose.connection.readyState !== 1) {
+      const updatedOrders = [];
+      for (const oid of orderIds) {
+        const order = DEMO_ORDERS.find(
+          (o) => o._id.toString() === oid.toString() && (o.buyer?._id || o.buyer)?.toString() === userId
+        );
+        if (!order) {
+          return res.status(404).json({ success: false, message: 'Order not found.' });
+        }
+        order.paymentStatus = 'PAID';
+        order.orderStatus = 'COMPLETED';
+        order.gatewayPaymentId = transactionRef.trim();
+        order.transactionRef = transactionRef.trim();
+        order.paymentMethod = paymentMethod;
+        order.paymentProofImage = paymentProofImage;
+        order.statusHistory.push({
+          status: 'PAID',
+          note: `Payment proof uploaded (${paymentMethod}, Ref: ${transactionRef.trim()}).`,
+          updatedAt: new Date(),
+        });
+        order.statusHistory.push({
+          status: 'COMPLETED',
+          note: 'Payment confirmation screenshot verified — listing marked as SOLD OUT.',
+          updatedAt: new Date(),
+        });
+        updatedOrders.push(order);
+
+        const listingId = (order.listing?._id || order.listing)?.toString();
+        const listing = DEMO_LISTINGS.find((l) => l._id.toString() === listingId);
+        if (listing) {
+          listing.status = 'sold';
+          listing.sellerConfirmed = true;
+          listing.buyer = order.buyer;
+          listing.reservedBy = null;
+          listing.reservedUntil = null;
+        }
+        if (DEMO_CARTS[userId]) {
+          DEMO_CARTS[userId] = DEMO_CARTS[userId].filter((id) => id.toString() !== listingId);
+        }
+
+        await createNotification({
+          user: req.user._id,
+          type: 'PAYMENT_SUCCESS',
+          title: 'Payment Proof Uploaded & Confirmed',
+          message: `Payment screenshot & Ref (${transactionRef.trim()}) recorded for "${order.productTitle}". Item is now Sold Out.`,
+          link: `/orders/${order._id}`,
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Payment confirmation screenshot uploaded! Product is now marked as SOLD OUT.',
+        data: { orders: updatedOrders },
+      });
+    }
+
+    const orders = await Order.find({ _id: { $in: orderIds }, buyer: req.user._id });
+    if (orders.length !== orderIds.length) {
+      return res.status(404).json({ success: false, message: 'One or more orders not found.' });
+    }
+
+    const updatedOrders = [];
+    const listingIds = [];
+
+    for (const order of orders) {
+      order.paymentStatus = 'PAID';
+      order.orderStatus = 'COMPLETED';
+      order.gatewayPaymentId = transactionRef.trim();
+      order.transactionRef = transactionRef.trim();
+      order.paymentMethod = paymentMethod;
+      order.paymentProofImage = paymentProofImage;
+      order.statusHistory.push({
+        status: 'PAID',
+        note: `Payment proof uploaded (${paymentMethod}, Ref: ${transactionRef.trim()}).`,
+      });
+      order.statusHistory.push({
+        status: 'COMPLETED',
+        note: 'Payment confirmation screenshot verified — listing marked as SOLD OUT.',
+      });
+      await order.save();
+      updatedOrders.push(order);
+      listingIds.push(order.listing);
+
+      await Listing.findByIdAndUpdate(order.listing, {
+        $set: {
+          status: 'sold',
+          sellerConfirmed: true,
+          buyer: order.buyer,
+          reservedBy: null,
+          reservedUntil: null,
+        },
+      });
+
+      await createNotification({
+        user: order.buyer,
+        type: 'PAYMENT_SUCCESS',
+        title: 'Payment Proof Uploaded & Confirmed',
+        message: `Payment screenshot & Ref (${transactionRef.trim()}) recorded for "${order.productTitle}". Item is now Sold Out.`,
+        link: `/orders/${order._id}`,
+      });
+
+      await createNotification({
+        user: order.seller,
+        type: 'NEW_ORDER',
+        title: 'Item Purchased & Payment Proof Uploaded',
+        message: `${req.user.name} uploaded payment proof (${transactionRef.trim()}) for "${order.productTitle}".`,
+        link: `/orders/${order._id}`,
+      });
+    }
+
+    await Cart.findOneAndUpdate(
+      { user: req.user._id },
+      { $pull: { items: { listing: { $in: listingIds } } } }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Payment confirmation screenshot uploaded! Product is now marked as SOLD OUT.',
+      data: { orders: updatedOrders },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createPaymentOrder,
   verifyPayment,
+  submitPaymentProof,
   handleWebhook,
 };

@@ -145,8 +145,31 @@ const OrderDetailPage = () => {
           </div>
           <div style={{ marginTop: '1rem', fontSize: '0.82rem', color: '#475569' }}>
             <div>Payment Status: <strong>{order.paymentStatus}</strong></div>
-            {order.gatewayPaymentId && (
-              <div style={{ marginTop: '0.25rem' }}>Gateway ID: <code>{order.gatewayPaymentId}</code></div>
+            {order.paymentMethod && (
+              <div style={{ marginTop: '0.25rem' }}>Method: <strong>{order.paymentMethod}</strong></div>
+            )}
+            {(order.transactionRef || order.gatewayPaymentId) && (
+              <div style={{ marginTop: '0.25rem' }}>
+                Transaction Ref: <code>{order.transactionRef || order.gatewayPaymentId}</code>
+              </div>
+            )}
+            {order.paymentProofImage && (
+              <div style={{ marginTop: '0.75rem' }}>
+                <span style={{ display: 'block', fontWeight: 600, marginBottom: '0.35rem' }}>
+                  Payment Confirmation Screenshot:
+                </span>
+                <img
+                  src={order.paymentProofImage}
+                  alt="Payment Confirmation Screenshot"
+                  style={{
+                    width: '100%',
+                    maxHeight: '180px',
+                    objectFit: 'contain',
+                    borderRadius: '8px',
+                    border: '1px solid #E2E8F0',
+                  }}
+                />
+              </div>
             )}
           </div>
           <div style={{ marginTop: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', color: '#64748B' }}>

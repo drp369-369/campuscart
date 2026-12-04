@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Notification = require('../models/Notification');
+const { DEMO_NOTIFICATIONS } = require('../config/demoStore');
 
 // @desc    Get logged-in user's notifications
 // @route   GET /api/notifications
@@ -7,7 +8,11 @@ const Notification = require('../models/Notification');
 const getNotifications = async (req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) {
-      return res.status(200).json({ success: true, unreadCount: 0, data: [] });
+      const userNotifs = DEMO_NOTIFICATIONS.filter(
+        (n) => n.user.toString() === req.user._id.toString()
+      ).slice(0, 30);
+      const unreadCount = userNotifs.filter((n) => !n.isRead).length;
+      return res.status(200).json({ success: true, unreadCount, data: userNotifs });
     }
 
     const notifications = await Notification.find({ user: req.user._id })
@@ -32,6 +37,10 @@ const getNotifications = async (req, res, next) => {
 const markAsRead = async (req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) {
+      const found = DEMO_NOTIFICATIONS.find(
+        (n) => n._id.toString() === req.params.id.toString() && n.user.toString() === req.user._id.toString()
+      );
+      if (found) found.isRead = true;
       return res.status(200).json({ success: true });
     }
 
@@ -52,6 +61,9 @@ const markAsRead = async (req, res, next) => {
 const markAllRead = async (req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) {
+      DEMO_NOTIFICATIONS.forEach((n) => {
+        if (n.user.toString() === req.user._id.toString()) n.isRead = true;
+      });
       return res.status(200).json({ success: true });
     }
 

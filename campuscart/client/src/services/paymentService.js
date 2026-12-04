@@ -23,3 +23,8 @@ export const verifyPayment = async (payload) => {
   const response = await api.post('/payments/verify', payload);
   return response.data;
 };
+
+export const submitPaymentProof = async (payload) => {
+  const response = await api.post('/payments/submit-proof', payload);
+  return response.data;
+};
